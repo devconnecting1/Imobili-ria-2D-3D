@@ -84,6 +84,7 @@ function sphere(
  * 0: matteWhite   1: offWhite     2: lightOak    3: charcoal
  * 4: darkGray     5: midGray      6: steel       7: screenDark
  * 8: glassClear   9: foliage      10: ceramic    11: rugGray
+ * 12: brick
  */
 function createFurnitureMaterials(): THREE.Material[] {
   return [
@@ -106,7 +107,8 @@ function createFurnitureMaterials(): THREE.Material[] {
     }),
     new THREE.MeshStandardMaterial({ color: 0x4d5d4e, roughness: 0.82, metalness: 0.0 }),  // 9 muted sage foliage
     new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.18, metalness: 0.04 }), // 10 ceramic porcelain
-    new THREE.MeshStandardMaterial({ color: 0xd7d6d2, roughness: 0.96, metalness: 0.0 })   // 11 rug woven gray
+    new THREE.MeshStandardMaterial({ color: 0xd7d6d2, roughness: 0.96, metalness: 0.0 }),  // 11 rug woven gray
+    new THREE.MeshStandardMaterial({ color: 0x9c5540, roughness: 0.9, metalness: 0.0 })    // 12 brick
   ]
 }
 
@@ -491,6 +493,22 @@ function buildParts(id: ProceduralFurnitureId): PartEntry[] {
       parts.push(sphere(18, 0, 90, 0, 9, 1.1, 1.2, 1.1))
       parts.push(sphere(13, -10, 82, 8, 9, 1.0, 0.9, 1.0))
       parts.push(sphere(13, 10, 98, -7, 9, 0.95, 1.05, 0.95))
+      return parts
+    }
+    case 'bbq-grill': {
+      // Brick base with ash door, stone counter, open firebox, hood and chimney
+      parts.push(box(W, 86, D - 4, 0, 43, -2, 12))
+      parts.push(box(W - 24, 50, 2, 0, 30, D / 2 - 3, 3))
+      parts.push(box(W, 6, D, 0, 89, 0, 1))
+      for (const sx of [-1, 1]) {
+        parts.push(box(10, 58, D - 8, sx * (W / 2 - 5), 121, -4, 12))
+      }
+      parts.push(box(W - 20, 58, 6, 0, 121, -D / 2 + 3, 3))
+      for (let i = 0; i < 6; i++) {
+        parts.push(box(2, 2, D - 18, -25 + i * 10, 108, 0, 6))
+      }
+      parts.push(box(W, 24, D - 4, 0, 162, -2, 12))
+      parts.push(box(W - 34, H - 174, D - 30, 0, 174 + (H - 174) / 2, -D / 2 + (D - 30) / 2, 1))
       return parts
     }
   }

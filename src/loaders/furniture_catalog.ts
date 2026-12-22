@@ -24,6 +24,7 @@ export type ProceduralFurnitureId =
   | 'washing-machine'
   | 'laundry-tank'
   | 'plant-pot'
+  | 'bbq-grill'
 
 export type FurnitureSymbol2D =
   | 'bed'
@@ -45,6 +46,7 @@ export type FurnitureSymbol2D =
   | 'washer'
   | 'tank'
   | 'plant'
+  | 'grill'
 
 export interface ProceduralFurnitureDef {
   id: ProceduralFurnitureId
@@ -291,6 +293,16 @@ export const PROCEDURAL_FURNITURE_CATALOG: Record<ProceduralFurnitureId, Procedu
     depthCm: 42,
     labelPt: 'Vaso com Planta',
     symbol2D: 'plant'
+  },
+  'bbq-grill': {
+    id: 'bbq-grill',
+    modelUrl: `${PROCEDURAL_FURNITURE_PREFIX}bbq-grill`,
+    itemType: 1,
+    widthCm: 80,
+    heightCm: 230,
+    depthCm: 60,
+    labelPt: 'Churrasqueira',
+    symbol2D: 'grill'
   }
 }
 
