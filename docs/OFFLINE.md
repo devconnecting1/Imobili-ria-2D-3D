@@ -23,9 +23,9 @@ file and public file (except `public/assets/`, which the app does not show).
 - Pages come from the network when there is one, so a new version shows up on
   the next visit. A tab already open is offered an update button; it never
   reloads by itself.
-- Things from other servers (catalog items and their pictures, the older wall
-  textures) are saved only after they have been used once online. The two wall
-  textures every plan uses are saved on the first visit, if their server answers.
+- A few wall textures still come from other servers. The two every plan uses
+  are saved on the first visit, if their server answers; the others only after
+  they have been used once online.
 
 `scripts/offline-e2e.mjs` (the `offline` job in CI) builds the site, visits it,
 stops the server and uses it again on a phone and a desktop window.
