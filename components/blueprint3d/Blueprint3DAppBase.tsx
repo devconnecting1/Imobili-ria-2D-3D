@@ -30,14 +30,11 @@ import {
   type HumanizedRenderOptions
 } from '@blueprint3d/floorplanner/floorplanner_view'
 import {
-  buildHumanizedRecommendations,
   classifyRoomZone,
   findRoomLabel,
   isPointInPolygon,
   polygonAreaM2,
-  type HumanizedRecommendation,
-  type HumanizedRoomZone,
-  type RoomInputForHumanized
+  type HumanizedRoomZone
 } from '@blueprint3d/floorplanner/humanized_style'
 import { getFurnitureDefinition } from '@blueprint3d/loaders/furniture_catalog'
 import { Configuration, configDimUnit } from '@blueprint3d/core/configuration'
@@ -119,11 +116,9 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
   const [humanizedMetrics, setHumanizedMetrics] = useState<{
     roomCount: number
     totalAreaM2: number
-    recommendations: HumanizedRecommendation[]
   }>({
     roomCount: 0,
     totalAreaM2: 0,
-    recommendations: []
   })
 
   const [currentBlueprint, setCurrentBlueprint] = useState<{
@@ -641,57 +636,18 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
     handleViewChange('3d')
   }, [handleViewChange])
 
-  const recomputeHumanizedInsights = useCallback(
-    (nextOpts?: HumanizedRenderOptions, templateOverride?: ApartmentTemplate | null) => {
-      const bp = blueprint3dRef.current
-      if (!bp) return
-      const opts = nextOpts ?? humanizedOptions
-      const tpl = templateOverride !== undefined ? templateOverride : activeTemplate
-      const fp = bp.model.floorplan
-      const items = bp.model.scene.getItems()
-      const labels = fp.getRoomLabels()
-
-      const floorItems = items.filter((item) => {
-        const type = item.metadata?.itemType
-        return type !== 3 && type !== 7 && type !== 2
-      })
-      const doorCount = items.filter((item) => item.metadata?.itemType === 7).length
-      const windowCount = items.filter((item) => item.metadata?.itemType === 3).length
-
-      const roomInputs: RoomInputForHumanized[] = fp.getRooms().map((room) => {
-        const poly = room.corners.map((c) => ({ x: c.x, y: c.y }))
-        const matchedLabel = findRoomLabel(poly, labels)
-        const containedSymbols = floorItems
-          .filter((item) => isPointInPolygon({ x: item.position.x, y: item.position.z }, poly))
-          .map((item) => getFurnitureDefinition(item.metadata?.modelUrl)?.symbol2D)
-          .filter((sym): sym is NonNullable<typeof sym> => Boolean(sym))
-        return {
-          corners: poly,
-          areaM2: polygonAreaM2(poly),
-          label: matchedLabel?.name,
-          furnitureSymbols: containedSymbols
-        }
-      })
-
-      const totalAreaM2 = roomInputs.reduce((sum, r) => sum + r.areaM2, 0)
-      const recommendations = buildHumanizedRecommendations({
-        rooms: roomInputs,
-        doorCount,
-        windowCount,
-        furnitureCount: floorItems.length,
-        showSunlight: opts.showSunlight,
-        showDimensions: opts.showDimensions,
-        templateRecommendations: tpl?.recommendations
-      })
-
-      setHumanizedMetrics({
-        roomCount: roomInputs.length,
-        totalAreaM2,
-        recommendations
-      })
-    },
-    [activeTemplate, humanizedOptions]
-  )
+  const recomputeHumanizedInsights = useCallback(() => {
+    const bp = blueprint3dRef.current
+    if (!bp) return
+    const rooms = bp.model.floorplan.getRooms()
+    setHumanizedMetrics({
+      roomCount: rooms.length,
+      totalAreaM2: rooms.reduce(
+        (sum, room) => sum + polygonAreaM2(room.corners.map((c) => ({ x: c.x, y: c.y }))),
+        0
+      )
+    })
+  }, [])
 
   const handleHumanizedToggle = useCallback(() => {
     const nextEnabled = !humanizedOptions.enabled
@@ -702,7 +658,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
     setHumanizedOptions(nextOpts)
     blueprint3dRef.current?.floorplanner?.setHumanizedOptions(nextOpts)
     if (nextEnabled) {
-      recomputeHumanizedInsights(nextOpts)
+      recomputeHumanizedInsights()
       toast.success(tFloorplanner('humanizedEnabledToast'))
     } else {
       setHumanizedPanelOpen(false)
@@ -714,7 +670,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
       const nextOpts: HumanizedRenderOptions = { ...humanizedOptions, ...patch }
       setHumanizedOptions(nextOpts)
       blueprint3dRef.current?.floorplanner?.setHumanizedOptions(nextOpts)
-      recomputeHumanizedInsights(nextOpts)
+      recomputeHumanizedInsights()
     },
     [humanizedOptions, recomputeHumanizedInsights]
   )
@@ -911,13 +867,10 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
                     onOpenChange={setHumanizedPanelOpen}
                     options={humanizedOptions}
                     onOptionsChange={handleHumanizedOptionsChange}
-                    recommendations={humanizedMetrics.recommendations}
                     roomCount={humanizedMetrics.roomCount}
                     totalAreaM2={humanizedMetrics.totalAreaM2}
                     isMobile={isMobile}
                     onExportPng={handleExportHumanizedPng}
-                    onOpenTemplates={() => setTemplatesOpen(true)}
-                    onOpenItems={() => setActiveTab('items')}
                   />
                 )}
                 {floorplannerMode === 'draw' && !isMobile && !humanizedOptions.enabled && (

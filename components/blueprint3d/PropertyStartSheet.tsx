@@ -41,10 +41,10 @@ export function PropertyStartSheet({
           <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
             <div className="min-w-0 flex-1">
               <DialogPrimitive.Title className="text-base sm:text-xl font-semibold text-foreground leading-tight">
-                Monte a planta do seu imóvel
+                Escolha a planta
               </DialogPrimitive.Title>
               <DialogPrimitive.Description className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Escolha um imóvel real pronto para personalizar ou desenhe as paredes do zero.
+                Use um modelo pronto ou desenhe do zero.
               </DialogPrimitive.Description>
             </div>
             <DialogPrimitive.Close
@@ -93,7 +93,7 @@ export function PropertyStartSheet({
                           {tpl.title}
                         </h3>
                         <p className="mt-0.5 text-[11px] sm:text-xs text-muted-foreground line-clamp-2 leading-snug">
-                          Ideal para: {tpl.idealFor}
+                          {tpl.specsSummary}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:translate-x-0.5 transition-transform">
@@ -116,7 +116,7 @@ export function PropertyStartSheet({
               onClick={onOpenCatalog}
               className="h-9 justify-center text-xs text-muted-foreground hover:text-foreground"
             >
-              Ver áreas e recomendações completas
+              Ver ambientes e PDF
             </Button>
             <Button
               type="button"

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { APARTMENT_TEMPLATES } from './apartment-templates'
+import { Floorplan } from '../src/model/floorplan'
 
 import { computeWallOpening2D, parseDoorSwing } from '../src/floorplanner/opening_geometry'
 import {
@@ -38,38 +39,43 @@ function pointToSegmentDist(
   }
 }
 
-test('provides the single requested 8-room template with openings, procedural furniture, and recommendations', () => {
-  assert.equal(APARTMENT_TEMPLATES.length, 1)
-  const tpl = APARTMENT_TEMPLATES[0]
-  assert.equal(tpl.id, 'residencia-suite-78')
-  assert.equal(tpl.category, 'residencia')
+test('provides three apartments and three houses, furnished, with doors and windows', () => {
+  assert.equal(APARTMENT_TEMPLATES.length, 6)
+  assert.equal(APARTMENT_TEMPLATES.filter((t) => t.category === 'apartamento').length, 3)
+  assert.equal(APARTMENT_TEMPLATES.filter((t) => t.category === 'casa').length, 3)
+  assert.equal(new Set(APARTMENT_TEMPLATES.map((t) => t.id)).size, 6)
 
-  const roomNames = tpl.rooms.map((r) => r.name)
-  for (const required of [
-    'Suíte',
-    'BWC Suíte',
-    'BWC Social',
-    'CIRC.',
-    'Dormitório',
-    'Sala',
-    'Cozinha/Copa',
-    'Serviços'
-  ]) {
-    assert.ok(roomNames.includes(required), `Missing required room: ${required}`)
+  for (const tpl of APARTMENT_TEMPLATES) {
+    const doors = tpl.data.items.filter((i) => i.item_type === 7)
+    const windows = tpl.data.items.filter((i) => i.item_type === 3)
+    const furniture = tpl.data.items.filter((i) => i.item_type !== 3 && i.item_type !== 7)
+    assert.ok(doors.length >= 3, `${tpl.id}: ${doors.length} doors`)
+    assert.ok(windows.length >= 3, `${tpl.id}: ${windows.length} windows`)
+    assert.ok(furniture.length >= 15, `${tpl.id}: ${furniture.length} pieces`)
+    assert.equal(tpl.image, `/images/templates/${tpl.id}.jpg`)
+    assert.equal(tpl.roomLabels.length, tpl.rooms.length)
+    assert.ok(tpl.specsSummary.length > 0)
   }
-  assert.equal(tpl.rooms.length, 8)
-  assert.equal(tpl.roomLabels.length, 8)
+})
 
-  const doors = tpl.data.items.filter((i) => i.item_type === 7)
-  const windows = tpl.data.items.filter((i) => i.item_type === 3)
-  const furniture = tpl.data.items.filter((i) => i.item_type !== 3 && i.item_type !== 7)
-  assert.ok(doors.length >= 6, `Expected at least 6 doors, got ${doors.length}`)
-  assert.ok(windows.length >= 6, `Expected at least 6 windows, got ${windows.length}`)
-  assert.ok(furniture.length >= 20, `Expected richly furnished layout, got ${furniture.length}`)
+test('templates carry no recommendation or marketing copy', () => {
+  for (const tpl of APARTMENT_TEMPLATES) {
+    for (const key of ['recommendations', 'idealFor', 'subtitle']) {
+      assert.equal(key in tpl, false, `${tpl.id} still has ${key}`)
+    }
+  }
+})
 
-  assert.ok(tpl.image.startsWith('/images/templates/'), `${tpl.id} must use local preview image`)
-  assert.ok(tpl.recommendations.length >= 3, `${tpl.id} must include layout recommendations`)
-  assert.ok(tpl.specsSummary.length > 0, `${tpl.id} must include specsSummary`)
+test('the rooms the editor finds are the listed rooms, each with its own floor', () => {
+  for (const tpl of APARTMENT_TEMPLATES) {
+    const fp = new Floorplan()
+    fp.loadFloorplan(tpl.data.floorplan)
+    const found = fp.getRooms()
+    assert.equal(found.length, tpl.rooms.length, `${tpl.id}: rooms found by the editor`)
+    for (const room of found) {
+      assert.ok(room.hasCustomTexture(), `${tpl.id}: room without floor ${room.getUuid()}`)
+    }
+  }
 })
 
 test('every door and window snaps onto a wall, fits inside bounds, and does not overlap another opening', () => {
@@ -426,7 +432,7 @@ test('all template bounding boxes are realistic metric property dimensions (cm)'
     const maxY = Math.max(...coords.map((c) => c.y))
     const widthM = (maxX - minX) / 100
     const heightM = (maxY - minY) / 100
-    assert.ok(widthM >= 5 && widthM <= 15, `${tpl.id} width ${widthM}m out of range`)
+    assert.ok(widthM >= 4 && widthM <= 15, `${tpl.id} width ${widthM}m out of range`)
     assert.ok(heightM >= 4 && heightM <= 12, `${tpl.id} height ${heightM}m out of range`)
   }
 })
@@ -461,38 +467,11 @@ test('template totalArea matches the sum of listed room areas', () => {
   }
 })
 
-test('residencia-suite-78 defines 8 valid floor textures using granilite-claro and basalto-cinza', () => {
-  const tpl = APARTMENT_TEMPLATES.find((t) => t.id === 'residencia-suite-78')!
-  const floorTextures = tpl.data.floorplan.newFloorTextures as Record<
-    string,
-    { url: string; scale: number }
-  >
-  const entries = Object.entries(floorTextures)
-  assert.equal(entries.length, 8)
-
-  const cornerIds = new Set(Object.keys(tpl.data.floorplan.corners))
-  let graniliteCount = 0
-  let basaltoCount = 0
-
-  for (const [key, entry] of entries) {
-    const keyCorners = key.split(',')
-    assert.ok(keyCorners.length >= 4, `Room texture key should list at least 4 corners: ${key}`)
-    const sortedKey = [...keyCorners].sort().join()
-    assert.equal(key, sortedKey, `Room texture key must be sorted to match room.getUuid(): ${key}`)
-    for (const cid of keyCorners) {
-      assert.ok(cornerIds.has(cid), `Unknown corner ID "${cid}" in room texture key: ${key}`)
+test('every floor texture used by a template exists on disk', () => {
+  for (const tpl of APARTMENT_TEMPLATES) {
+    const floors = tpl.data.floorplan.newFloorTextures as Record<string, { url: string }>
+    for (const { url } of Object.values(floors)) {
+      assert.ok(existsSync(path.join(process.cwd(), 'public', url)), `${tpl.id}: missing ${url}`)
     }
-    assert.ok(entry.url.startsWith('/images/floors/'), `Expected local floor asset: ${entry.url}`)
-    const fullPath = path.join(process.cwd(), 'public', entry.url)
-    assert.ok(existsSync(fullPath), `Missing floor asset file: ${fullPath}`)
-    if (entry.url === '/images/floors/granilite-claro.png') graniliteCount += 1
-    if (entry.url === '/images/floors/basalto-cinza.png') basaltoCount += 1
   }
-
-  assert.equal(graniliteCount, 7)
-  assert.equal(basaltoCount, 1)
-  assert.ok(
-    tpl.recommendations.some((r) => r.includes('Granilite Claro') && r.includes('Basalto Cinza')),
-    'Template recommendations should explain the Granilite Claro + Basalto Cinza floor pairing'
-  )
 })
