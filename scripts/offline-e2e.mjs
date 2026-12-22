@@ -121,11 +121,12 @@ async function visit(browser, label, contextOptions, phone) {
 
   await context.setOffline(true)
   const failed = []
-  // the browser asks for these itself, outside the service worker
-  const BROWSER_OWN = /\/(manifest\.webmanifest|favicon\.ico|sw\.js|icons\/)|[?&]_rsc=/
+  // the browser asks for some of these itself, outside the service worker; pictures
+  // resized from another server are not the app's files (docs/OFFLINE.md)
+  const NOT_OURS = /\/(manifest\.webmanifest|favicon\.ico|sw\.js|icons\/)|[?&]_rsc=|\/_next\/image\?url=http/
   page.on('requestfailed', (request) => {
     const url = request.url()
-    if (url.startsWith(BASE) && !BROWSER_OWN.test(url)) failed.push(url)
+    if (url.startsWith(BASE) && !NOT_OURS.test(url)) failed.push(url)
   })
 
   await page.reload()
