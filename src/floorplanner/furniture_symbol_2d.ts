@@ -248,6 +248,39 @@ export function drawFurnitureSymbol2D(
       drawRect(-hw, -hd, w, d, fillLight, stroke)
       drawRect(-hw, -hd, w, d * 0.22, fillSoft, stroke)
       break
+    case 'round':
+      ctx.beginPath()
+      ctx.arc(0, 0, Math.min(hw, hd), 0, Math.PI * 2)
+      ctx.fillStyle = fillLight
+      ctx.fill()
+      ctx.strokeStyle = stroke
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(0, 0, Math.min(hw, hd) * 0.22, 0, Math.PI * 2)
+      ctx.strokeStyle = strokeMuted
+      ctx.stroke()
+      break
+    case 'corner-sofa': {
+      // three seats along the back, a chaise coming forward on the right
+      const seatDepth = d * 0.53
+      const chaise = w * 0.37
+      ctx.beginPath()
+      ctx.moveTo(-hw, -hd)
+      ctx.lineTo(hw, -hd)
+      ctx.lineTo(hw, hd)
+      ctx.lineTo(hw - chaise, hd)
+      ctx.lineTo(hw - chaise, -hd + seatDepth)
+      ctx.lineTo(-hw, -hd + seatDepth)
+      ctx.closePath()
+      ctx.fillStyle = fillLight
+      ctx.fill()
+      ctx.strokeStyle = stroke
+      ctx.stroke()
+      drawRect(-hw, -hd, w, d * 0.11, fillSoft, stroke)
+      drawRect(-hw, -hd, w * 0.07, seatDepth, fillSoft, stroke)
+      drawRect(hw - w * 0.07, -hd, w * 0.07, d, fillSoft, stroke)
+      break
+    }
     case 'nightstand':
     case 'table':
     default:

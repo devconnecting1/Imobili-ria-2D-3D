@@ -151,3 +151,26 @@ test('no procedural furniture model has overlapping coplanar axis-aligned faces 
   }
   assert.deepEqual(failures, [], `Z-fighting coplanar faces detected:\n${failures.join('\n')}`)
 })
+
+test('every furniture model fills its catalog footprint without leaving it', () => {
+  const failures: string[] = []
+  for (const [id, { widthCm, heightCm, depthCm }] of Object.entries(PROCEDURAL_FURNITURE_CATALOG)) {
+    const asset = buildProceduralFurniture(id)
+    const { min, max } = asset.geometry.boundingBox!
+    // positive = sticks out of the box the floor plan reserves, negative = falls short of it
+    const excess = [
+      -widthCm / 2 - min.x,
+      max.x - widthCm / 2,
+      -min.y,
+      max.y - heightCm,
+      -depthCm / 2 - min.z,
+      max.z - depthCm / 2
+    ]
+    if (excess.some((cm) => cm > 0.05 || cm < -1.2)) {
+      failures.push(`${id}: ${excess.map((cm) => cm.toFixed(2)).join(' ')}`)
+    }
+    asset.geometry.dispose()
+    asset.materials.forEach((m) => m.dispose())
+  }
+  assert.deepEqual(failures, [], `Models off their footprint:\n${failures.join('\n')}`)
+})
