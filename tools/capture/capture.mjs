@@ -50,7 +50,7 @@ async function capturePlan(browser, title, number) {
   await sleep(6000)
   await saveCanvas(page, '#viewer canvas', `${number}-3d.png`)
 
-  await page.getByRole('button', { name: 'Visualização 2D' }).first().click()
+  await page.getByRole('switch', { name: 'Alternar entre visualização 2D e 3D' }).first().click()
   await sleep(2500)
   await saveCanvas(page, '#floorplanner-canvas', `${number}-2d.png`)
 
