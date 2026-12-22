@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Takes the pictures the app itself produces, for the pull request preview:
 //   before.png  the humanized 2D plan, downloaded with the app's PNG button
-//   after.png   the realistic render of one room, from the /render page
+//   preview.png the instant preview of the /render page
+//   after.png   the realistic render of one room, from the same page
 // Needs a running app (BASE_URL) and Playwright's Chromium.
 
 import { chromium } from 'playwright'
@@ -12,8 +13,8 @@ const base = process.env.BASE_URL ?? 'http://127.0.0.1:3000'
 const out = process.env.OUT_DIR ?? 'captures'
 const room = process.env.RENDER_ROOM ?? 'Sala'
 const width = Number(process.env.RENDER_WIDTH ?? 1400)
-const samples = Number(process.env.RENDER_SAMPLES ?? 192)
-const seconds = Number(process.env.RENDER_SECONDS ?? 1500)
+const samples = Number(process.env.RENDER_SAMPLES ?? 96)
+const seconds = Number(process.env.RENDER_SECONDS ?? 600)
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -46,6 +47,19 @@ async function captureRender(browser) {
   const started = Date.now()
   await page.goto(`${base}/render?${query}`, { waitUntil: 'domcontentloaded', timeout: 180_000 })
 
+  const picture = () =>
+    page.evaluate(() => document.querySelector('[data-testid="render3d"]').toDataURL('image/png'))
+  const save = async (name, url) => writeFile(path.join(out, name), Buffer.from(url.split(',')[1], 'base64'))
+
+  // the preview stays on the canvas until the traced picture has a few samples
+  await page.waitForFunction(() => window.__render3d && window.__render3d.status !== 'loading', null, {
+    timeout: 600_000,
+    polling: 500
+  })
+  await save('preview.png', await picture())
+  const previewSeconds = Math.round((Date.now() - started) / 1000)
+  console.log(`preview.png saved after ${previewSeconds}s`)
+
   // loading and shader compilation come on top of the tracing time budget
   const deadline = started + (seconds + 900) * 1000
   let state
@@ -58,13 +72,10 @@ async function captureRender(browser) {
     await sleep(20_000)
   }
 
-  const url = await page.evaluate(() =>
-    document.querySelector('[data-testid="render3d"]').toDataURL('image/png')
-  )
-  await writeFile(path.join(out, 'after.png'), Buffer.from(url.split(',')[1], 'base64'))
+  await save('after.png', await picture())
   await page.close()
   console.log('after.png saved')
-  return state
+  return { ...state, previewSeconds }
 }
 
 await mkdir(out, { recursive: true })
@@ -90,6 +101,7 @@ try {
     room: state.room,
     samples: state.samples,
     seconds: state.seconds,
+    previewSeconds: state.previewSeconds,
     device: state.device,
     missing: state.missing,
     width
