@@ -21,7 +21,8 @@ export function MobileBottomNav({ activeTab, onTabChange }: MobileBottomNavProps
   return (
     <nav
       aria-label={t('primaryNavigation')}
-      className="fixed bottom-0 left-0 right-0 z-40 h-16 bg-background/90 backdrop-blur-md border-t border-border grid grid-cols-3 items-center px-2 pb-[env(safe-area-inset-bottom)]"
+      data-testid="app-footer"
+      className="relative z-40 grid h-[calc(3.25rem+env(safe-area-inset-bottom))] shrink-0 grid-cols-3 items-center border-t border-border bg-background px-2 pb-[env(safe-area-inset-bottom)]"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon

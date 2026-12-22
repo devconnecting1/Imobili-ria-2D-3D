@@ -31,13 +31,14 @@ export function ControlsHelp({ className, viewMode = '3d' }: ControlsHelpProps) 
       <Button
         onClick={toggleHelp}
         className={cn(
-          'fixed z-30 rounded-full shadow-lg',
+          // inside the view, so it never sits on the header or the footer
+          'absolute z-30 rounded-full shadow-lg',
           'hover:scale-105 active:scale-95 transition-transform duration-200',
           isMobile
             ? viewMode === '3d'
-              ? 'bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 h-11 w-11'
-              : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] right-3 h-11 w-11'
-            : 'bottom-5 right-5 h-12 w-12',
+              ? 'bottom-3 right-3 h-11 w-11'
+              : 'top-3 right-3 h-11 w-11'
+            : 'bottom-3 right-3 h-12 w-12',
           className
         )}
         variant="default"

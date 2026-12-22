@@ -358,11 +358,8 @@ export class Main {
     this.widthMargin = rect.left
 
     this.elementWidth = this.element.clientWidth
-    if (this.options.resize) {
-      this.elementHeight = window.innerHeight - this.heightMargin
-    } else {
-      this.elementHeight = this.element.clientHeight
-    }
+    // the container's own height: the footer sits below it
+    this.elementHeight = this.element.clientHeight
 
     if (this.elementWidth <= 0 || this.elementHeight <= 0) {
       return
