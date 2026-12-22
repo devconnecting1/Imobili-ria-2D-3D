@@ -30,3 +30,10 @@ test('every listed item has its own key and a name in every language', () => {
     assert.deepEqual(missing.map((item) => item.key), [], `missing labels in ${locale}`)
   }
 })
+
+test('nothing in the add-items list is loaded from another server', () => {
+  const outside = ITEMS.filter(
+    (item) => !item.model.startsWith('procedural://') || /^https?:/.test(item.image)
+  )
+  assert.deepEqual(outside.map((item) => item.key), [])
+})
