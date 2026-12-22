@@ -104,15 +104,17 @@ async function buildPiece(piece: RenderPiece, staging: Staging, load: ModelLoade
   return frame
 }
 
+/** Where the sun comes from: the upper left of the plan */
+export const SUN_DIRECTION = new THREE.Vector3(-0.49, 0.73, -0.47).normalize()
+
 /**
- * Sky and a soft sun from the upper left of the plan, as an equirectangular map.
- * Texel directions follow the path tracer's own equirect convention.
+ * Sky, and optionally a soft sun, as an equirectangular map. Texel directions
+ * follow the path tracer's own equirect convention.
  */
-function daylight(): THREE.DataTexture {
+export function daylight(withSun = true): THREE.DataTexture {
   const width = 1024
   const height = 512
   const data = new Float32Array(width * height * 4)
-  const sun = new THREE.Vector3(-0.49, 0.73, -0.47).normalize()
   const radius = THREE.MathUtils.degToRad(7)
   const direction = new THREE.Vector3()
   for (let row = 0; row < height; row++) {
@@ -121,8 +123,8 @@ function daylight(): THREE.DataTexture {
       const theta = ((column + 0.5) / width - 0.5) * Math.PI * 2
       direction.set(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta))
       const color = direction.y > 0 ? [0.7, 0.75, 0.86] : [0.36, 0.33, 0.29]
-      const angle = direction.angleTo(sun)
-      const disc = 1 - THREE.MathUtils.smoothstep(angle, radius * 0.8, radius * 1.2)
+      const angle = direction.angleTo(SUN_DIRECTION)
+      const disc = withSun ? 1 - THREE.MathUtils.smoothstep(angle, radius * 0.8, radius * 1.2) : 0
       const i = (row * width + column) * 4
       data[i] = color[0] + disc * 70
       data[i + 1] = color[1] + disc * 63
@@ -156,6 +158,12 @@ export async function buildRoomScene(room: RenderRoom, floor: FloorChoice): Prom
     if (staging) scene.add(await buildPiece(piece, staging, load))
   }
 
+  scene.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      object.castShadow = true
+      object.receiveShadow = true
+    }
+  })
   scene.environment = daylight()
   scene.background = new THREE.Color('#eeebe5')
 

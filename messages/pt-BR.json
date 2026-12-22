@@ -378,7 +378,8 @@
   "Render3D": {
     "title": "Render realista",
     "loading": "Preparando a cena 3D…",
-    "rendering": "Calculando a luz: {percent}%",
+    "preview": "Prévia pronta. Calculando a luz real…",
+    "rendering": "Prévia na tela. Refinando a luz: {percent}%",
     "done": "{room} pronta: {samples} amostras em {seconds} s",
     "error": "Não deu para renderizar: {message}",
     "missing": "Ainda sem modelo realista: {items}",

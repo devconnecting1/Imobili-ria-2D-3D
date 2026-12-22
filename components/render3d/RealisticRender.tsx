@@ -11,7 +11,7 @@ import type { SerializedPlan } from '@blueprint3d/render3d/plan'
 
 /** What the capture script (tools/capture) waits on */
 interface RenderState {
-  status: 'loading' | 'rendering' | 'done' | 'error'
+  status: 'loading' | 'preview' | 'rendering' | 'done' | 'error'
   samples: number
   seconds?: number
   device?: string
@@ -45,8 +45,8 @@ export function RealisticRender() {
   const t = useTranslations('Render3D')
   const holder = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<RenderState>({ status: 'loading', samples: 0 })
-  const [target, setTarget] = useState(200)
-  const [result, setResult] = useState<RenderResult | null>(null)
+  const [target, setTarget] = useState(128)
+  const picture = useRef<{ canvas: HTMLCanvasElement; room: string } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -60,24 +60,28 @@ export function RealisticRender() {
       try {
         update({ status: 'loading', samples: 0 })
         const params = new URLSearchParams(window.location.search)
-        const samples = positive(params.get('amostras'), 200)
+        const samples = positive(params.get('amostras'), 128)
         setTarget(samples)
         const { renderRoom } = await import('@blueprint3d/render3d/render')
-        const rendered = await renderRoom({
+        const room = params.get('comodo') ?? 'Sala'
+        const rendered: RenderResult = await renderRoom({
           plan: readPlan(params),
-          room: params.get('comodo') ?? 'Sala',
+          room,
           floor: params.get('piso') === 'planta' ? 'planta' : 'madeira',
           width: Math.min(3200, positive(params.get('largura'), 1600)),
           samples,
           maxSeconds: params.has('tempo') ? positive(params.get('tempo'), 600) : undefined,
           signal: controller.signal,
+          onCanvas: (canvas) => {
+            if (controller.signal.aborted) return
+            canvas.className = 'block h-auto w-full rounded-xl shadow-lg'
+            canvas.dataset.testid = 'render3d'
+            holder.current?.replaceChildren(canvas)
+            picture.current = { canvas, room }
+          },
+          onPreview: () => update({ status: 'preview', samples: 0 }),
           onProgress: (done) => update({ status: 'rendering', samples: done })
         })
-        if (controller.signal.aborted) return
-        rendered.canvas.className = 'block h-auto w-full rounded-xl shadow-lg'
-        rendered.canvas.dataset.testid = 'render3d'
-        holder.current?.replaceChildren(rendered.canvas)
-        setResult(rendered)
         update({
           status: 'done',
           samples: rendered.samples,
@@ -101,11 +105,12 @@ export function RealisticRender() {
   }, [])
 
   const download = () => {
-    result?.canvas.toBlob((blob) => {
+    const current = picture.current
+    current?.canvas.toBlob((blob) => {
       if (!blob) return
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
-      link.download = `planta-${result.room.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.png`
+      link.download = `planta-${current.room.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.png`
       link.click()
       URL.revokeObjectURL(link.href)
     }, 'image/png')
@@ -120,6 +125,7 @@ export function RealisticRender() {
           <h1 className="text-lg font-semibold">{t('title')}</h1>
           <p className="text-sm text-muted-foreground" role="status">
             {state.status === 'loading' && t('loading')}
+            {state.status === 'preview' && t('preview')}
             {state.status === 'rendering' && t('rendering', { percent })}
             {state.status === 'done' &&
               t('done', { room: state.room ?? '', samples: state.samples, seconds: state.seconds ?? 0 })}
@@ -129,7 +135,7 @@ export function RealisticRender() {
             <p className="text-sm text-muted-foreground">{t('missing', { items: state.missing.join(', ') })}</p>
           )}
         </div>
-        <Button onClick={download} disabled={state.status !== 'done'}>
+        <Button onClick={download} disabled={state.status === 'loading' || state.status === 'error'}>
           <Download className="mr-2 h-4 w-4" />
           {t('download')}
         </Button>

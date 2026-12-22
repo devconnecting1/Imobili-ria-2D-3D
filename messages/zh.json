@@ -378,7 +378,8 @@
   "Render3D": {
     "title": "写实渲染",
     "loading": "正在准备 3D 场景…",
-    "rendering": "正在计算光照：{percent}%",
+    "preview": "预览已就绪，正在计算真实光照…",
+    "rendering": "预览已显示，正在细化光照：{percent}%",
     "done": "{room} 已完成：{samples} 次采样，用时 {seconds} 秒",
     "error": "无法渲染：{message}",
     "missing": "暂无写实模型：{items}",

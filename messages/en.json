@@ -378,7 +378,8 @@
   "Render3D": {
     "title": "Realistic render",
     "loading": "Preparing the 3D scene…",
-    "rendering": "Tracing light: {percent}%",
+    "preview": "Preview ready. Tracing the real light…",
+    "rendering": "Preview on screen. Refining the light: {percent}%",
     "done": "{room} ready: {samples} samples in {seconds} s",
     "error": "Could not render: {message}",
     "missing": "No realistic model yet: {items}",
