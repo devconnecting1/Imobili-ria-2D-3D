@@ -1,0 +1,138 @@
+name: Previews
+
+# Shows what a pull request does to the pictures the app produces, before it is
+# merged: the app is built, opened in Chromium on the runner, and its own PNG
+# exports are captured. Nothing here gates the merge.
+#
+# The render job runs the pull request's code with a read-only token. The publish
+# job runs none of it: it only takes the PNG files, puts them on the ci-previews
+# branch and writes one comment on the pull request.
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "components/**"
+      - "src/**"
+      - "lib/**"
+      - "public/**"
+      - "tools/capture/**"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/previews.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: previews-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+
+      - run: bunx playwright install --with-deps chromium
+
+      - name: Start the app and capture its pictures
+        env:
+          RENDER_WIDTH: "1400"
+          RENDER_SAMPLES: "192"
+          RENDER_SECONDS: "2400"
+        run: |
+          bun run start > server.log 2>&1 &
+          for _ in $(seq 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:3000/render && break
+            sleep 2
+          done
+          node tools/capture/capture.mjs
+
+      - name: Server log
+        if: failure()
+        run: tail -n 100 server.log
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: previews
+          path: captures/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: ci-previews-branch
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: previews
+          path: captures
+
+      - name: Publish the pictures to the ci-previews branch
+        run: |
+          set -euo pipefail
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          mkdir pages && cd pages
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git remote add origin "https://github.com/$REPO.git"
+          if git fetch -q --depth 1 origin ci-previews; then git checkout -q FETCH_HEAD -- .; fi
+          rm -rf "pr-$PR"
+          mkdir -p "pr-$PR/$SHA"
+          find ../captures -maxdepth 1 -type f -name '*.png' -exec cp {} "pr-$PR/$SHA/" \;
+          echo "Pictures of pull requests, written by .github/workflows/previews.yml." > README.md
+          # this branch holds no app: keep the host from trying to deploy it
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json
+          git checkout -q --orphan snapshot
+          git add -A
+          git commit -q -m "previews: PR #$PR at $SHA [skip ci]"
+          git push -q -f origin snapshot:ci-previews
+
+      - name: Write or update the comment
+        run: |
+          set -euo pipefail
+          url="https://github.com/$REPO/blob/ci-previews/pr-$PR/$SHA"
+          {
+            echo "<!-- previews -->"
+            echo "### Pictures produced by the app at ${SHA::7}"
+            if [ -f captures/before.png ]; then
+              printf '\n**Before** (humanized 2D plan)\n\n![before](%s/before.png?raw=true)\n' "$url"
+            fi
+            printf '\n**After** (realistic render, /render page)\n\n![after](%s/after.png?raw=true)\n' "$url"
+            printf '\n```json\n%s\n```\n' "$(head -c 2000 captures/notes.json)"
+          } > body.md
+          id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- previews -->")))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@body.md > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@body.md > /dev/null
+          fi
