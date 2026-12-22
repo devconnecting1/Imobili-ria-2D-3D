@@ -20,14 +20,10 @@ export interface FloorTextureOption {
   /** Visual swatch color for 2D humanized legend / fallback */
   swatchHex: string
   category: FloorCategory
-  /** Room zones where this finish is recommended */
+  /** Room zones this finish suits; the picker lists those first */
   recommendedZones: HumanizedRoomZone[]
-  /** Concise pt-BR recommendation rationale */
-  recommendationPt: string
   /** Whether this finish has slip-resistant / wet-area suitability */
   wetAreaSafe: boolean
-  /** Short material properties for real-estate guidance */
-  badgePt: string
 }
 
 /**
@@ -48,9 +44,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#c8ab8a',
     category: 'madeira',
     recommendedZones: ['living', 'dining', 'bedroom', 'office', 'circulation', 'default'],
-    recommendationPt: 'Conforto térmico e visual acolhedor; amplia ambientes e valoriza salas e dormitórios.',
-    wetAreaSafe: false,
-    badgePt: 'Acolhedor'
+    wetAreaSafe: false
   },
   {
     id: 'nogueira-espinha',
@@ -64,9 +58,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#8d6443',
     category: 'madeira',
     recommendedZones: ['living', 'dining', 'office'],
-    recommendationPt: 'Assinatura arquitetônica sofisticada para salas de estar, jantar e escritórios executivos.',
-    wetAreaSafe: false,
-    badgePt: 'Alto padrão'
+    wetAreaSafe: false
   },
   {
     id: 'porcelanato-calacata',
@@ -80,9 +72,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#e7e9ec',
     category: 'porcelanato',
     recommendedZones: ['kitchen', 'bathroom', 'laundry', 'living'],
-    recommendationPt: 'Alta refletividade e fácil limpeza; ideal para áreas molhadas e integração sala-cozinha.',
-    wetAreaSafe: true,
-    badgePt: 'Área molhada'
+    wetAreaSafe: true
   },
   {
     id: 'granilite-claro',
@@ -96,9 +86,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#dfe0dd',
     category: 'porcelanato',
     recommendedZones: ['living', 'kitchen', 'bathroom', 'dining', 'circulation', 'bedroom', 'office', 'default'],
-    recommendationPt: 'Base neutra clara estilo granilite acetinado; amplia ambientes compactos e integra sala, cozinha, quartos e banheiros.',
-    wetAreaSafe: true,
-    badgePt: 'Integrado'
+    wetAreaSafe: true
   },
   {
     id: 'cimento-queimado',
@@ -112,9 +100,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#b4b6b8',
     category: 'cimento',
     recommendedZones: ['living', 'office', 'kitchen', 'circulation'],
-    recommendationPt: 'Visual urbano sem excesso de rejuntes; ótimo para lofts, lojas comerciais e plantas integradas.',
-    wetAreaSafe: true,
-    badgePt: 'Contemporâneo'
+    wetAreaSafe: true
   },
   {
     id: 'travertino-romano',
@@ -128,9 +114,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#d5c7b2',
     category: 'pedra',
     recommendedZones: ['bathroom', 'living', 'dining', 'circulation'],
-    recommendationPt: 'Tom neutro atemporal que equilibra aconchego e elegância em banheiros, halls e salas.',
-    wetAreaSafe: true,
-    badgePt: 'Atemporal'
+    wetAreaSafe: true
   },
   {
     id: 'ladrilho-hidraulico',
@@ -144,9 +128,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#b6c2cb',
     category: 'porcelanato',
     recommendedZones: ['kitchen', 'laundry', 'balcony', 'bathroom'],
-    recommendationPt: 'Personalidade e resistência à umidade para cozinhas afetivas, lavabos e áreas gourmet.',
-    wetAreaSafe: true,
-    badgePt: 'Destaque'
+    wetAreaSafe: true
   },
   {
     id: 'deck-ipe',
@@ -160,9 +142,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#8d5b34',
     category: 'externo',
     recommendedZones: ['balcony'],
-    recommendationPt: 'Drenagem visual e sensação de refúgio para varandas gourmet, terraços e áreas de lazer.',
-    wetAreaSafe: true,
-    badgePt: 'Externo'
+    wetAreaSafe: true
   },
   {
     id: 'basalto-cinza',
@@ -176,9 +156,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#7d8186',
     category: 'externo',
     recommendedZones: ['balcony', 'laundry'],
-    recommendationPt: 'Acabamento fosco de alta aderência e baixa manutenção para áreas externas e de serviço.',
-    wetAreaSafe: true,
-    badgePt: 'Antiderrapante'
+    wetAreaSafe: true
   },
   {
     id: 'laminado-freijo',
@@ -192,9 +170,7 @@ export const ARCHITECTURAL_FLOOR_TEXTURES: FloorTextureOption[] = [
     swatchHex: '#b88856',
     category: 'madeira',
     recommendedZones: ['bedroom', 'living', 'office', 'dining'],
-    recommendationPt: 'Madeira quente de veios marcantes, queridinha em projetos brasileiros para quartos e salas.',
-    wetAreaSafe: false,
-    badgePt: 'Tendência BR'
+    wetAreaSafe: false
   }
 ]
 
@@ -223,34 +199,6 @@ export function sortFloorsForZone(
   const recommended = floors.filter((f) => isFloorRecommendedForZone(f, zone))
   const others = floors.filter((f) => !isFloorRecommendedForZone(f, zone))
   return [...recommended, ...others]
-}
-
-/**
- * Return a concise Portuguese architectural tip for a specific room zone.
- */
-export function getZoneFloorRecommendationPt(zone: HumanizedRoomZone): string {
-  switch (zone) {
-    case 'kitchen':
-      return 'Para cozinhas, prefira porcelanatos acetinados como granilite claro, travertino ou ladrilho hidráulico de fácil limpeza.'
-    case 'bathroom':
-      return 'Em banheiros, priorize pisos frios resistentes à umidade, como granilite claro ou calacata, com acabamento acetinado ou antiderrapante.'
-    case 'laundry':
-      return 'Na área de serviço, revestimentos antiderrapantes como basalto cinza ou porcelanato técnico evitam escorregões.'
-    case 'balcony':
-      return 'Para varandas e áreas externas, deck ipê ou pedra basalto suportam sol, chuva e trazem conforto.'
-    case 'bedroom':
-      return 'Nos quartos, madeiras quentes como carvalho ou freijó garantem conforto acústico e sensação de aconchego.'
-    case 'living':
-      return 'Em salas integradas, granilite claro, madeira contínua ou cimento queimado ampliam visualmente o espaço.'
-    case 'dining':
-      return 'Na sala de jantar, madeiras médias e travertino criam uma base elegante e fácil de combinar com mobiliário.'
-    case 'office':
-      return 'Para escritórios, cimento queimado ou madeira clara favorecem concentração, luz difusa e baixa distração visual.'
-    case 'circulation':
-      return 'Em corredores, manter o mesmo piso das áreas adjacentes (como granilite claro) traz fluidez e sensação de imóvel maior.'
-    default:
-      return 'Escolha pisos neutros integrados (como granilite claro) para ampliar a planta ou madeiras quentes para áreas secas.'
-  }
 }
 
 /** Short pt-BR zone display names for the floor selector header */

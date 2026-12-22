@@ -48,9 +48,6 @@
     "textureSelector": {
       "adjustFloor": "調整地板",
       "adjustWall": "調整牆面",
-      "recommendedFor": "推薦用於",
-      "recommendedBadge": "推薦",
-      "tipLabel": "推薦建議",
       "applyAllRooms": "套用至所有房間",
       "appliedToast": "已將「{name}」套用至此房間",
       "appliedAllToast": "已將「{name}」套用至所有房間",
@@ -105,9 +102,7 @@
       "rightClickDrag": "右鍵拖動",
       "rightClickDragDesc": "平移相機視角",
       "clickObject": "點擊物件或地板",
-      "clickObjectDesc": "選取家具或點擊地板/牆面更換材質",
-      "tip2d": "提示：完成後點擊「完成」切換到 3D 檢視",
-      "tip3d": "提示：使用頂部切換鈕在 2D 與 3D 之間切換"
+      "clickObjectDesc": "選取家具或點擊地板/牆面更換材質"
     },
     "touchHelp": {
       "title": "觸控操作",

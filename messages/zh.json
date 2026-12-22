@@ -48,9 +48,6 @@
     "textureSelector": {
       "adjustFloor": "调整地板",
       "adjustWall": "调整墙面",
-      "recommendedFor": "推荐用于",
-      "recommendedBadge": "推荐",
-      "tipLabel": "推荐建议",
       "applyAllRooms": "应用到所有房间",
       "appliedToast": "已应用“{name}”到此房间",
       "appliedAllToast": "已应用“{name}”到所有房间",
@@ -105,9 +102,7 @@
       "rightClickDrag": "右键拖动",
       "rightClickDragDesc": "平移相机视角",
       "clickObject": "点击物体或地板",
-      "clickObjectDesc": "选择家具或点击地板/墙面更换材质",
-      "tip2d": "提示：完成后点击“完成”切换到 3D 视图",
-      "tip3d": "提示：使用顶部开关在 2D 和 3D 之间切换"
+      "clickObjectDesc": "选择家具或点击地板/墙面更换材质"
     },
     "touchHelp": {
       "title": "触控操作",

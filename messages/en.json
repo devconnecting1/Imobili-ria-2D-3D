@@ -48,9 +48,6 @@
     "textureSelector": {
       "adjustFloor": "Adjust Floor",
       "adjustWall": "Adjust Wall",
-      "recommendedFor": "Recommended for",
-      "recommendedBadge": "Recommended",
-      "tipLabel": "Recommendation",
       "applyAllRooms": "Apply to all rooms",
       "appliedToast": "Applied \"{name}\" to this room",
       "appliedAllToast": "Applied \"{name}\" to all rooms",
@@ -105,9 +102,7 @@
       "rightClickDrag": "Right Click + Drag",
       "rightClickDragDesc": "Pan camera view",
       "clickObject": "Click Object or Floor",
-      "clickObjectDesc": "Select furniture to adjust or click a floor/wall to change finish",
-      "tip2d": "Tip: Click \"Done\" when finished to switch to 3D view",
-      "tip3d": "Tip: Switch between 2D and 3D views using the toggle at the top"
+      "clickObjectDesc": "Select furniture to adjust or click a floor/wall to change finish"
     },
     "touchHelp": {
       "title": "Touch Controls",
