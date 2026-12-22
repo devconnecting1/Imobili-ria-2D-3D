@@ -20,7 +20,7 @@ export const HOUSE_TWO_BEDROOMS = defineProperty({
   ],
   openings: [
     { id: 'wood-entry-door', at: [420, 650], width: 92, hinge: 'e', into: 'n', name: 'Porta de Entrada' },
-    { id: 'glass-double-door', at: [420, 800], width: 172, name: 'Acesso da Varanda' },
+    { id: 'glass-double-door', at: [420, 800], width: 172, into: 'n', name: 'Acesso da Varanda' },
     { id: 'balcony-glazing', at: [160, 800], width: 300, name: 'Fechamento da Varanda' },
     { id: 'interior-sliding-door', at: [200, 260], width: 150, name: 'Porta da Cozinha' },
     { id: 'interior-sliding-door', at: [380, 130], width: 80, name: 'Porta do Serviço' },

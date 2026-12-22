@@ -76,13 +76,20 @@ export function computeTopDownBounds(
 }
 
 /**
- * Pure helper computing the exact height of a straight-down PerspectiveCamera
- * so the floor plane (y = 0) spans [minZ, maxZ] identically to 2D coordinates,
- * while giving 3D furniture realistic depth and volume above the floor.
+ * Straight-down camera for the humanized plan. It is orthographic on purpose: with any
+ * perspective, tall pieces (fridge, wardrobe, grill) lean away from the centre and are
+ * drawn over the walls, or outside the plan.
  */
-export function computeTopDownPerspectiveHeight(spanZ: number, fovDeg = 20): number {
-  const halfRad = (fovDeg * 0.5 * Math.PI) / 180
-  return (spanZ * 0.5) / Math.tan(halfRad)
+export function createTopDownCamera(bounds: TopDownBounds): THREE.OrthographicCamera {
+  const halfX = bounds.spanX / 2
+  const halfZ = bounds.spanZ / 2
+  const camera = new THREE.OrthographicCamera(-halfX, halfX, halfZ, -halfZ, 1, 2000)
+  camera.up.set(0, 0, -1)
+  camera.position.set(bounds.centerX, 1000, bounds.centerZ)
+  camera.lookAt(bounds.centerX, 0, bounds.centerZ)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  return camera
 }
 
 export interface RenderTopDownParams {
@@ -98,13 +105,9 @@ export interface RenderTopDownParams {
 }
 
 /**
- * Renders the live Three.js furniture & floor textures from a gentle top-down
- * PerspectiveCamera (showing real 3D depth on beds, sofas, tables, cabinets,
- * appliances, and plants) while temporarily hiding tall 3D wall planes so the
- * 2D Floorplanner draws crisp flat dark-gray structural walls on top.
- *
- * Because the camera looks straight down perpendicular to y = 0, every floor
- * corner (x, 0, z) projects linearly and matches 2D canvas coordinates exactly.
+ * Renders the live Three.js furniture and floor textures from straight above while
+ * temporarily hiding the 3D wall planes, so the 2D floorplanner draws crisp walls on top.
+ * Every point (x, any height, z) lands on the same canvas spot as (x, z) in the 2D plan.
  */
 export function renderTopDownSceneSnapshot(params: RenderTopDownParams): TopDownSnapshot | null {
   if (typeof document === 'undefined') return null
@@ -191,16 +194,7 @@ export function renderTopDownSceneSnapshot(params: RenderTopDownParams): TopDown
 
   scene.add(rig)
 
-  // Telephoto architectural PerspectiveCamera straight down (20 deg FOV):
-  // authentic 3D furniture volume & sides with minimal perspective flare against 2D walls.
-  const fovDeg = 20
-  const camY = computeTopDownPerspectiveHeight(bounds.spanZ, fovDeg)
-  const aspect = bounds.spanX / bounds.spanZ
-  const camera = new THREE.PerspectiveCamera(fovDeg, aspect, Math.max(50, camY - 520), camY + 600)
-  camera.up.set(0, 0, -1)
-  camera.position.set(bounds.centerX, camY, bounds.centerZ)
-  camera.lookAt(bounds.centerX, 0, bounds.centerZ)
-  camera.updateProjectionMatrix()
+  const camera = createTopDownCamera(bounds)
 
   const outCanvas = document.createElement('canvas')
   outCanvas.width = bounds.widthPx

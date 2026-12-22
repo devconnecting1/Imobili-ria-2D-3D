@@ -298,36 +298,39 @@ test('every procedural furniture item matches its real 3D geometry, rests on the
         op.model_url
       )
       assert.ok(sym)
-      if (sym.door) {
-        const { hinge, closedTip, openTip } = sym.door
-        const radius = Math.hypot(closedTip.x - hinge.x, closedTip.y - hinge.y)
-        const u1 = { x: (closedTip.x - hinge.x) / radius, z: (closedTip.y - hinge.y) / radius }
-        const u2 = { x: (openTip.x - hinge.x) / radius, z: (openTip.y - hinge.y) / radius }
-        for (const item of orientedItems) {
-          for (let a = 0; a <= 10; a++) {
-            for (let b = 0; b <= 10; b++) {
-              const fa = a / 10
-              const fb = b / 10
-              const px =
-                (1 - fa) * (1 - fb) * item.pts[0].x +
-                fa * (1 - fb) * item.pts[1].x +
-                fa * fb * item.pts[2].x +
-                (1 - fa) * fb * item.pts[3].x
-              const pz =
-                (1 - fa) * (1 - fb) * item.pts[0].z +
-                fa * (1 - fb) * item.pts[1].z +
-                fa * fb * item.pts[2].z +
-                (1 - fa) * fb * item.pts[3].z
-              const vx = px - hinge.x
-              const vz = pz - hinge.y
-              const d1 = vx * u1.x + vz * u1.z
-              const d2 = vx * u2.x + vz * u2.z
-              const r = Math.hypot(vx, vz)
-              assert.equal(
-                d1 >= 0 && d2 >= 0 && r < radius - 1,
-                false,
-                `Door swing "${op.item_name}" hits "${item.name}"`
-              )
+      // both leaves of a double door swing, so both are checked
+      const leaves = [sym.door, ...(sym.doubleLeaves ?? [])].filter((leaf) => leaf !== undefined)
+      if (leaves.length > 0) {
+        for (const { hinge, closedTip, openTip } of leaves) {
+          const radius = Math.hypot(closedTip.x - hinge.x, closedTip.y - hinge.y)
+          const u1 = { x: (closedTip.x - hinge.x) / radius, z: (closedTip.y - hinge.y) / radius }
+          const u2 = { x: (openTip.x - hinge.x) / radius, z: (openTip.y - hinge.y) / radius }
+          for (const item of orientedItems) {
+            for (let a = 0; a <= 10; a++) {
+              for (let b = 0; b <= 10; b++) {
+                const fa = a / 10
+                const fb = b / 10
+                const px =
+                  (1 - fa) * (1 - fb) * item.pts[0].x +
+                  fa * (1 - fb) * item.pts[1].x +
+                  fa * fb * item.pts[2].x +
+                  (1 - fa) * fb * item.pts[3].x
+                const pz =
+                  (1 - fa) * (1 - fb) * item.pts[0].z +
+                  fa * (1 - fb) * item.pts[1].z +
+                  fa * fb * item.pts[2].z +
+                  (1 - fa) * fb * item.pts[3].z
+                const vx = px - hinge.x
+                const vz = pz - hinge.y
+                const d1 = vx * u1.x + vz * u1.z
+                const d2 = vx * u2.x + vz * u2.z
+                const r = Math.hypot(vx, vz)
+                assert.equal(
+                  d1 >= 0 && d2 >= 0 && r < radius - 1,
+                  false,
+                  `Door swing "${op.item_name}" hits "${item.name}"`
+                )
+              }
             }
           }
         }
