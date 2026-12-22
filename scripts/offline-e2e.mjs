@@ -52,6 +52,35 @@ async function checkBars(page, view) {
   assert.ok(scroll <= height, `${view}: the page does not scroll`)
 }
 
+/** No button runs off the screen or sits on another one. */
+async function checkButtons(page, view) {
+  for (const part of ['app-header', 'app-content', 'app-footer']) {
+    const problems = await page.getByTestId(part).evaluate((root) => {
+      const shown = [...root.querySelectorAll('button')]
+        .filter((button) => button.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+        .map((button) => ({
+          button,
+          box: button.getBoundingClientRect(),
+          name: button.getAttribute('aria-label') || button.textContent.trim()
+        }))
+        .filter(({ box }) => box.width > 0 && box.height > 0)
+      const found = shown
+        .filter(({ box }) => box.left < -0.5 || box.right > window.innerWidth + 0.5)
+        .map(({ name }) => `off screen: ${name}`)
+      for (const [i, a] of shown.entries()) {
+        for (const b of shown.slice(i + 1)) {
+          if (a.button.contains(b.button) || b.button.contains(a.button)) continue
+          const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left)
+          const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top)
+          if (across > 1 && down > 1) found.push(`${a.name} over ${b.name}`)
+        }
+      }
+      return found
+    })
+    assert.deepEqual(problems, [], `${view}: ${part}`)
+  }
+}
+
 /** The canvas on screen fills its view and does not run under the footer. */
 async function checkCanvas(page, selector, view) {
   await page.waitForFunction(
@@ -65,6 +94,7 @@ async function checkCanvas(page, selector, view) {
     { timeout: 15_000 }
   )
   await checkBars(page, view)
+  await checkButtons(page, view)
 }
 
 const viewSwitch = (page) => page.getByRole('switch', { name: 'Alternar entre visualização 2D e 3D' })
@@ -117,6 +147,13 @@ async function visit(browser, label, contextOptions, phone) {
 
   await viewSwitch(page).click()
   await checkCanvas(page, '#viewer canvas', '3D')
+  if (!phone) {
+    // the narrowest window that still gets the wide header
+    const size = page.viewportSize()
+    await page.setViewportSize({ width: 768, height: 900 })
+    await checkCanvas(page, '#viewer canvas', '3D, narrow window')
+    await page.setViewportSize(size)
+  }
 
   // a saved plan stays in the browser and is listed again
   await page.getByTestId('app-header').getByRole('button', { name: 'Salvar Planta' }).click()
@@ -144,7 +181,9 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 })
 try {
-  await visit(browser, 'phone', devices['Pixel 7'], true)
+  // a small Android screen, where the header has the least room
+  const phone = { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } }
+  await visit(browser, 'phone', phone, true)
   await visit(browser, 'desktop', { viewport: { width: 1366, height: 768 } }, false)
 } finally {
   await browser.close()
