@@ -374,5 +374,15 @@
         }
       }
     }
+  },
+  "Render3D": {
+    "title": "Realistic render",
+    "loading": "Preparing the 3D scene…",
+    "rendering": "Tracing light: {percent}%",
+    "done": "{room} ready: {samples} samples in {seconds} s",
+    "error": "Could not render: {message}",
+    "missing": "No realistic model yet: {items}",
+    "download": "Download PNG",
+    "button": "Realistic 3D render"
   }
 }

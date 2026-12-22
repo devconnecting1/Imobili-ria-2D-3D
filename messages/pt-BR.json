@@ -374,5 +374,15 @@
         }
       }
     }
+  },
+  "Render3D": {
+    "title": "Render realista",
+    "loading": "Preparando a cena 3D…",
+    "rendering": "Calculando a luz: {percent}%",
+    "done": "{room} pronta: {samples} amostras em {seconds} s",
+    "error": "Não deu para renderizar: {message}",
+    "missing": "Ainda sem modelo realista: {items}",
+    "download": "Baixar PNG",
+    "button": "Render realista 3D"
   }
 }

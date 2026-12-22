@@ -2,6 +2,7 @@
 
 import {
   Download,
+  Box,
   Lightbulb,
   Ruler,
   Sparkles,
@@ -10,6 +11,7 @@ import {
   X,
   ArrowRight
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -29,6 +31,7 @@ interface HumanizedPanelProps {
   totalAreaM2: number
   isMobile: boolean
   onExportPng: () => void
+  onRealisticRender: () => void
   onOpenTemplates: () => void
   onOpenItems: () => void
 }
@@ -49,9 +52,12 @@ export function HumanizedPanel({
   totalAreaM2,
   isMobile,
   onExportPng,
+  onRealisticRender,
   onOpenTemplates,
   onOpenItems
 }: HumanizedPanelProps) {
+  const t = useTranslations('Render3D')
+
   const handleRecommendationAction = (action: HumanizedRecommendation['action']) => {
     if (action === 'open-templates') {
       onOpenTemplates()
@@ -123,6 +129,18 @@ export function HumanizedPanel({
           >
             <Download className="h-3.5 w-3.5 sm:mr-1.5 shrink-0" />
             {!isMobile && <span className="whitespace-nowrap">PNG</span>}
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            variant="default"
+            onClick={onRealisticRender}
+            aria-label={t('button')}
+            className="h-8 px-2.5 rounded-xl text-xs font-medium"
+          >
+            <Box className="h-3.5 w-3.5 mr-1.5 shrink-0" />
+            <span className="whitespace-nowrap">{isMobile ? '3D' : t('button')}</span>
           </Button>
         </div>
       )}
@@ -295,6 +313,10 @@ export function HumanizedPanel({
             >
               <Download className="h-3.5 w-3.5 mr-1.5" />
               Baixar Planta Humanizada (PNG)
+            </Button>
+            <Button type="button" onClick={onRealisticRender} className="mt-2 w-full rounded-xl text-xs">
+              <Box className="h-3.5 w-3.5 mr-1.5" />
+              {t('button')}
             </Button>
           </div>
         </aside>

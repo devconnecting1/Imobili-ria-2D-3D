@@ -374,5 +374,15 @@
         }
       }
     }
+  },
+  "Render3D": {
+    "title": "寫實算圖",
+    "loading": "正在準備 3D 場景…",
+    "rendering": "正在計算光照：{percent}%",
+    "done": "{room} 已完成：{samples} 次取樣，用時 {seconds} 秒",
+    "error": "無法算圖：{message}",
+    "missing": "尚無寫實模型：{items}",
+    "download": "下載 PNG",
+    "button": "寫實 3D 算圖"
   }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { toast } from 'sonner'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { TopNavBar } from './TopNavBar'
 import { MobileBottomNav } from './MobileBottomNav'
 import { ItemsDrawer } from './ItemsDrawer'
@@ -13,6 +13,7 @@ import { ContextMenu } from './ContextMenu'
 import { BedSizeInput } from './BedSizeInput'
 import { FloorplannerControls } from './FloorplannerControls'
 import { HumanizedPanel } from './HumanizedPanel'
+import { RENDER_PLAN_KEY } from '@/lib/render-plan-key'
 import { TextureSelector } from './TextureSelector'
 import { SaveFloorplanDialog } from './SaveFloorplanDialog'
 import { TemplatesDialog } from './TemplatesDialog'
@@ -79,6 +80,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
     alwaysSpin = false
   } = config
 
+  const locale = useLocale()
   const t = useTranslations('BluePrint.saveDialog')
   const tItems = useTranslations('BluePrint.items')
   const tFloorplanner = useTranslations('BluePrint.floorplanner')
@@ -741,6 +743,15 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
     }
   }, [activeTemplate, currentBlueprint])
 
+  const handleRealisticRender = useCallback(() => {
+    const model = blueprint3dRef.current?.model
+    if (!model) return
+    // the new tab gets a copy of sessionStorage, and with it the plan on screen
+    window.sessionStorage.setItem(RENDER_PLAN_KEY, model.exportSerialized())
+    const prefix = locale === 'pt-BR' ? '' : `/${locale}`
+    window.open(`${prefix}/render?origem=atual`, '_blank')
+  }, [locale])
+
   useEffect(() => {
     if (viewMode === '2d' && humanizedOptions.enabled && itemsLoading === 0) {
       recomputeHumanizedInsights()
@@ -916,6 +927,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
                     totalAreaM2={humanizedMetrics.totalAreaM2}
                     isMobile={isMobile}
                     onExportPng={handleExportHumanizedPng}
+                    onRealisticRender={handleRealisticRender}
                     onOpenTemplates={() => setTemplatesOpen(true)}
                     onOpenItems={() => setActiveTab('items')}
                   />
