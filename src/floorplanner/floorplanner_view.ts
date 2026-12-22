@@ -15,7 +15,7 @@ import {
   findRoomLabel,
   formatAreaM2Pt,
   isPointInPolygon,
-  polygonAreaM2,
+  usableRoomAreaM2,
   resolveFloorMaterial
 } from './humanized_style'
 import { getFurnitureDefinition } from '../loaders/furniture_catalog'
@@ -631,7 +631,7 @@ export class FloorplannerView {
       if (room.corners.length < 3) continue
       const poly = room.corners.map((c) => ({ x: c.x, y: c.y }))
       const matched = findRoomLabel(poly, labels)
-      const areaM2 = polygonAreaM2(poly)
+      const areaM2 = usableRoomAreaM2(room)
       if (!matched && areaM2 < 2.5) continue
 
       const isCompactRoom = areaM2 < 5

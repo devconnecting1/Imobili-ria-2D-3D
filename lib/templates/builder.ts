@@ -2,7 +2,7 @@
  * Builds a ready-made property from its rooms, openings and furniture.
  *
  * Rooms are rectilinear polygons in cm (x grows east, y grows south) measured
- * on the wall centre lines. Corners, walls, room areas and floor keys are
+ * on the wall centre lines. Corners, walls, usable room areas and floor keys are
  * derived from them, so a template only describes the property itself.
  */
 import type { Blueprint3DTemplate } from '@blueprint3d/indexdb/blueprint-template'
@@ -115,13 +115,24 @@ function boundary(poly: Point[], corners: Point[]): Point[] {
   return out
 }
 
-function areaM2(poly: Point[]): number {
-  let sum = 0
+/** Half of the editor's 10 cm wall: the strip each wall takes from a room */
+const HALF_WALL_CM = 5
+
+/**
+ * Usable floor of a room, without the walls. The polygon is rectilinear and runs
+ * on the wall centre lines, so moving every side in by half a wall takes the
+ * perimeter times that strip and gives back the four net corner squares.
+ */
+function usableAreaM2(poly: Point[]): number {
+  let twiceArea = 0
+  let perimeter = 0
   poly.forEach((a, i) => {
     const b = poly[(i + 1) % poly.length]
-    sum += a[0] * b[1] - b[0] * a[1]
+    twiceArea += a[0] * b[1] - b[0] * a[1]
+    perimeter += Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1])
   })
-  return Math.abs(sum) / 2 / 10000
+  const gross = Math.abs(twiceArea) / 2
+  return (gross - perimeter * HALF_WALL_CM + 4 * HALF_WALL_CM ** 2) / 10000
 }
 
 export function formatM2(value: number): string {
@@ -238,7 +249,7 @@ export function defineProperty(spec: PropertySpec): ApartmentTemplate {
     if (!texture) throw new Error(`Unknown floor: ${room.floor}`)
     floors[loop.map(cornerId).sort().join()] = { url: texture.url, scale: texture.scale }
 
-    const area = areaM2(room.poly)
+    const area = usableAreaM2(room.poly)
     total += Number(area.toFixed(2))
     rooms.push({ name: room.name, area: formatM2(area) })
 

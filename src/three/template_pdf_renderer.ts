@@ -724,7 +724,7 @@ function drawCoverPage(
 
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.4)
-    doc.text(`${tpl.totalArea}  |  ${sum.dimsLabel}`, x, ty + 4.4)
+    doc.text(`${tpl.totalArea} úteis  |  ${sum.dimsLabel}`, x, ty + 4.4)
     doc.text(tpl.specsSummary, x, ty + 8.4)
   })
 
@@ -763,7 +763,7 @@ function drawTemplateSheetPage(
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(6.8)
-  doc.text('ÁREA TOTAL', areaRight, 12.5, { align: 'right' })
+  doc.text('ÁREA ÚTIL', areaRight, 12.5, { align: 'right' })
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(12)
   doc.text(template.totalArea, areaRight, 18.8, { align: 'right' })
@@ -803,7 +803,7 @@ function drawTemplateSheetPage(
   const col2W = CONTENT_W - col1W - colGap
 
   // Column 1: Room Areas
-  drawSectionHeading(doc, MARGIN, colY, col1W, `Áreas dos ambientes (${template.rooms.length})`)
+  drawSectionHeading(doc, MARGIN, colY, col1W, `Área útil dos ambientes (${template.rooms.length})`)
   let ry = colY + 6.5
   const roomLineStep = Math.min(5.0, (bottomRuleY - 2.5 - ry) / Math.max(template.rooms.length, 1))
   doc.setFontSize(7.2)
