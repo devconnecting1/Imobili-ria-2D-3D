@@ -20,8 +20,13 @@ async function openApp(browser) {
     acceptDownloads: true,
     locale: 'pt-BR'
   })
+  // the runner has no graphics card, so one frame of the app can take many seconds
+  context.setDefaultTimeout(180_000)
   const page = await context.newPage()
   page.on('pageerror', (error) => console.log(`[page error] ${error.message.slice(0, 300)}`))
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.log(`[console] ${message.text().slice(0, 300)}`)
+  })
   page.on('requestfailed', (request) => console.log(`[request failed] ${request.url().slice(0, 200)}`))
   await page.goto(base, { waitUntil: 'networkidle', timeout: 180_000 })
   await page.getByRole('dialog').waitFor({ timeout: 60_000 })
@@ -46,6 +51,18 @@ async function saveCanvas(page, selector, name) {
 
 async function capturePlan(browser, title, number) {
   const { context, page } = await openApp(browser)
+  try {
+    await captureViews(page, title, number)
+  } catch (error) {
+    // keep what was on screen, so a failed run can be read without running it again
+    await page.screenshot({ path: path.join(out, `${number}-erro.png`) }).catch(() => {})
+    throw error
+  } finally {
+    await context.close()
+  }
+}
+
+async function captureViews(page, title, number) {
   await page.getByRole('dialog').locator('button', { hasText: title }).first().click()
   await sleep(6000)
   await saveCanvas(page, '#viewer canvas', `${number}-3d.png`)
@@ -56,9 +73,12 @@ async function capturePlan(browser, title, number) {
 
   await page.getByRole('button', { name: 'Ativar planta baixa humanizada 2D' }).first().click()
   await sleep(6000)
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Baixar imagem PNG da planta humanizada' }).first().click()
-  await (await download).saveAs(path.join(out, `${number}-humanizada.png`))
+  // waited on together: a slow click must not leave the download wait unhandled
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Baixar imagem PNG da planta humanizada' }).first().click()
+  ])
+  await download.saveAs(path.join(out, `${number}-humanizada.png`))
   console.log(`${number}-humanizada.png saved`)
 
   if (number === '01') {
@@ -66,7 +86,6 @@ async function capturePlan(browser, title, number) {
     await sleep(800)
     await page.screenshot({ path: path.join(out, 'ui-controles-humanizada.png') })
   }
-  await context.close()
 }
 
 async function captureListAndPdf(browser) {
