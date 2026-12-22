@@ -32,50 +32,50 @@ export function FloorplannerControls({
         <div
           role="toolbar"
           aria-label={tSidebar('floorplanTools')}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1.5 bg-background/90 backdrop-blur-md border border-border rounded-2xl shadow-lg pointer-events-auto"
+          className="absolute inset-x-0 bottom-3 mx-auto w-max z-40 flex items-center gap-1 p-1.5 bg-background/90 backdrop-blur-md border border-border rounded-2xl shadow-lg pointer-events-auto"
         >
           <Button
             size="sm"
             variant={mode === 'move' ? 'default' : 'ghost'}
             onClick={() => onModeChange('move')}
-            className="h-11 min-w-[68px] px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
             aria-label={t('moveWalls')}
             aria-pressed={mode === 'move'}
           >
             <Move className="h-4 w-4" />
-            <span className="text-xs font-medium whitespace-nowrap">{t('moveShort')}</span>
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('moveShort')}</span>
           </Button>
           <Button
             size="sm"
             variant={mode === 'draw' ? 'default' : 'ghost'}
             onClick={() => onModeChange('draw')}
-            className="h-11 min-w-[68px] px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
             aria-label={t('drawWalls')}
             aria-pressed={mode === 'draw'}
           >
             <Pencil className="h-4 w-4" />
-            <span className="text-xs font-medium whitespace-nowrap">{t('drawShort')}</span>
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('drawShort')}</span>
           </Button>
           <Button
             size="sm"
             variant={mode === 'delete' ? 'default' : 'ghost'}
             onClick={() => onModeChange('delete')}
-            className="h-11 min-w-[68px] px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
             aria-label={t('deleteWalls')}
             aria-pressed={mode === 'delete'}
           >
             <Trash2 className="h-4 w-4" />
-            <span className="text-xs font-medium whitespace-nowrap">{t('deleteShort')}</span>
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('deleteShort')}</span>
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={onDone}
-            className="h-11 min-w-[68px] px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
             aria-label={t('done')}
           >
             <Check className="h-4 w-4" />
-            <span className="text-xs font-medium whitespace-nowrap">{t('done')}</span>
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('done')}</span>
           </Button>
         </div>
       </>
