@@ -1,3 +1,5 @@
+import { PROCEDURAL_FURNITURE_CATALOG, type ProceduralFurnitureId } from './loaders/furniture_catalog'
+import { PROCEDURAL_OPENING_CATALOG, type ProceduralOpeningId } from './loaders/opening_catalog'
 import { ARCHITECTURAL_FLOOR_TEXTURES } from './three/floor_catalog'
 
 // Item categories
@@ -14,10 +16,14 @@ export type ItemCategory =
   | 'stool'
   | 'door'
   | 'window'
+  | 'kitchen'
+  | 'bathroom'
+  | 'decor'
 
 export interface Item {
   key: string
   name: string
+  /** Empty when the picture is drawn in the browser from the model */
   image: string
   model: string
   type: string
@@ -25,8 +31,80 @@ export interface Item {
   description?: string
 }
 
+// The project's own models, in the order the list shows them
+const OWN_FURNITURE: Record<ProceduralFurnitureId, ItemCategory> = {
+  'bed-queen': 'bed',
+  'bed-single': 'bed',
+  nightstand: 'drawer',
+  dresser: 'drawer',
+  'wardrobe-3p': 'wardrobe',
+  'wardrobe-2p': 'wardrobe',
+  'floor-lamp': 'light',
+  'tv-console': 'storage',
+  'slim-console': 'storage',
+  bookshelf: 'storage',
+  'dining-table': 'table',
+  'round-table': 'table',
+  'coffee-table': 'table',
+  'side-table': 'table',
+  'desk-office': 'table',
+  'chair-modern': 'chair',
+  'sofa-3s': 'sofa',
+  'sofa-2s': 'sofa',
+  'sofa-l': 'sofa',
+  armchair: 'armchair',
+  pouf: 'stool',
+  'kitchen-counter-sink': 'kitchen',
+  'stove-4b': 'kitchen',
+  'fridge-duplex': 'kitchen',
+  'bbq-grill': 'kitchen',
+  'washing-machine': 'kitchen',
+  'laundry-tank': 'kitchen',
+  'toilet-modern': 'bathroom',
+  'bathroom-vanity': 'bathroom',
+  'shower-box': 'bathroom',
+  'area-rug': 'decor',
+  'plant-pot': 'decor'
+}
+
+// openings that have no cover image file
+const OWN_OPENINGS: ProceduralOpeningId[] = [
+  'wood-interior-door',
+  'sliding-glass-door-4p',
+  'glass-partition'
+]
+
+/** 'bed-queen' -> 'own.bedQueen', the label's place in the message files */
+const ownKey = (id: string) => `own.${id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}`
+
+const OWN_ITEMS: Item[] = [
+  ...(Object.keys(OWN_FURNITURE) as ProceduralFurnitureId[]).map((id) => {
+    const def = PROCEDURAL_FURNITURE_CATALOG[id]
+    return {
+      key: ownKey(id),
+      name: def.labelPt,
+      image: '',
+      model: def.modelUrl,
+      type: String(def.itemType),
+      category: OWN_FURNITURE[id]
+    }
+  }),
+  ...OWN_OPENINGS.map((id): Item => {
+    const def = PROCEDURAL_OPENING_CATALOG[id]
+    return {
+      key: ownKey(id),
+      name: def.labelPt,
+      image: '',
+      model: def.modelUrl,
+      type: String(def.itemType),
+      category: def.itemType === 7 ? 'door' : 'window'
+    }
+  })
+]
+
 // Items data
 export const ITEMS: Item[] = [
+  ...OWN_ITEMS,
   // Beds
   {
     key: 'bedOne',

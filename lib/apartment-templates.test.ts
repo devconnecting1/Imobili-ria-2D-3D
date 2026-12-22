@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { APARTMENT_TEMPLATES } from './apartment-templates'
 import { Floorplan } from '../src/model/floorplan'
+import { formatAreaM2Pt, usableRoomAreaM2 } from '../src/floorplanner/humanized_style'
 
 import { computeWallOpening2D, parseDoorSwing } from '../src/floorplanner/opening_geometry'
 import {
@@ -475,5 +476,17 @@ test('every floor texture used by a template exists on disk', () => {
     for (const { url } of Object.values(floors)) {
       assert.ok(existsSync(path.join(process.cwd(), 'public', url)), `${tpl.id}: missing ${url}`)
     }
+  }
+})
+
+test('room areas are the usable floor inside the walls, as the editor measures it', () => {
+  for (const tpl of APARTMENT_TEMPLATES) {
+    const floorplan = new Floorplan()
+    floorplan.loadFloorplan(tpl.data.floorplan)
+    const usable = floorplan
+      .getRooms()
+      .map((room) => formatAreaM2Pt(usableRoomAreaM2(room)))
+      .sort()
+    assert.deepEqual(usable, tpl.rooms.map((room) => room.area).sort(), tpl.id)
   }
 })

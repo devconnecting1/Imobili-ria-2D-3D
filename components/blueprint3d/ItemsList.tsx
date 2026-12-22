@@ -5,10 +5,13 @@ import Image from 'next/image'
 import { ITEMS, type ItemCategory } from '@blueprint3d/constants'
 import { useTranslations } from 'next-intl'
 import { Button } from "@/components/ui/button"
+import { useItemThumbnails } from './useItemThumbnails'
 
 interface ItemsListProps {
   onItemSelect: (item: { name: string; key: string; model: string; type: string }) => void
   initialCategory?: ItemCategory | 'all'
+  /** True while the list is on screen; pictures are only drawn then */
+  active?: boolean
 }
 
 const CATEGORY_KEYS = {
@@ -24,7 +27,10 @@ const CATEGORY_KEYS = {
   armchair: 'armchair',
   stool: 'stool',
   door: 'door',
-  window: 'window'
+  window: 'window',
+  kitchen: 'kitchen',
+  bathroom: 'bathroom',
+  decor: 'decor'
 } as const
 
 const CATEGORY_VALUES: Array<ItemCategory | 'all'> = [
@@ -39,15 +45,20 @@ const CATEGORY_VALUES: Array<ItemCategory | 'all'> = [
   'sofa',
   'armchair',
   'stool',
+  'kitchen',
+  'bathroom',
+  'decor',
   'door',
   'window'
 ]
 
 export function ItemsList({
   onItemSelect,
-  initialCategory = 'all'
+  initialCategory = 'all',
+  active = true
 }: ItemsListProps) {
   const t = useTranslations('BluePrint.items')
+  const pictures = useItemThumbnails(active)
 
   const [selectedCategory, setSelectedCategory] = useState<ItemCategory | 'all'>(initialCategory)
 
@@ -90,9 +101,11 @@ export function ItemsList({
 
       {/* Items Grid - Responsive: 2 cols on mobile, 3 on tablet/desktop */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-        {filteredItems.map((item, index) => (
+        {filteredItems.map((item) => {
+          const picture = item.image || pictures.get(item.model)
+          return (
           <button
-            key={index}
+            key={item.key}
             onClick={() =>
               onItemSelect({
                 name: item.name,
@@ -104,13 +117,18 @@ export function ItemsList({
             className="border border-border rounded hover:border-primary active:border-primary transition-colors p-2 sm:p-2 flex flex-col items-center gap-1.5 sm:gap-2 cursor-pointer bg-card group min-h-[120px] sm:min-h-[140px]"
           >
             <div className="relative w-full aspect-square">
-              <Image
-                src={item.image}
-                alt={t(item.key)}
-                fill
-                sizes="(max-width: 768px) 25vw, 10vw"
-                className="object-contain"
-              />
+              {picture ? (
+                <Image
+                  src={picture}
+                  alt={t(item.key)}
+                  fill
+                  sizes="(max-width: 768px) 25vw, 10vw"
+                  className="object-contain"
+                  unoptimized={!item.image}
+                />
+              ) : (
+                <div className="absolute inset-2 rounded bg-muted animate-pulse" />
+              )}
             </div>
             <div className="flex flex-col items-center gap-0.5 sm:gap-1 w-full">
               <span className="text-xs sm:text-xs text-center font-medium leading-tight">
@@ -123,7 +141,8 @@ export function ItemsList({
               )} */}
             </div>
           </button>
-        ))}
+          )
+        })}
       </div>
 
       {/* Empty State */}

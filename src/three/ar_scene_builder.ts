@@ -6,6 +6,8 @@ import {
   parseProceduralOpeningId
 } from '../loaders/opening_catalog'
 import { buildProceduralOpening } from '../loaders/procedural_openings'
+import { doorPose, hangDoorLeaves } from '../loaders/door_leaves'
+import { computeWallOpening2D } from '../floorplanner/opening_geometry'
 import { isProceduralFurnitureUrl, parseProceduralFurnitureId } from '../loaders/furniture_catalog'
 import { buildProceduralFurniture } from '../loaders/procedural_furniture'
 import { Floorplan } from '../model/floorplan'
@@ -312,6 +314,25 @@ export function buildArGroupFromSerialized(
 
     mesh.castShadow = true
     mesh.receiveShadow = true
+
+    if (asset.leaves.length > 0 && bestWallIdx >= 0 && bestDist < 20) {
+      const c1 = corners[walls[bestWallIdx].corner1]
+      const c2 = corners[walls[bestWallIdx].corner2]
+      const opening2D = computeWallOpening2D(
+        c1,
+        c2,
+        { x: item.xpos, y: item.zpos },
+        halfW,
+        item.item_type,
+        (item as ArOpeningItem & { description?: string }).description,
+        item.model_url
+      )
+      hangDoorLeaves(
+        mesh,
+        asset.leaves,
+        doorPose(opening2D, c1, c2, { x: item.xpos, z: item.zpos }, mesh.rotation.y)
+      )
+    }
     openingMeshes.push(mesh)
   }
 

@@ -33,7 +33,7 @@ import {
   classifyRoomZone,
   findRoomLabel,
   isPointInPolygon,
-  polygonAreaM2,
+  usableRoomAreaM2,
   type HumanizedRoomZone
 } from '@blueprint3d/floorplanner/humanized_style'
 import { getFurnitureDefinition } from '@blueprint3d/loaders/furniture_catalog'
@@ -642,10 +642,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
     const rooms = bp.model.floorplan.getRooms()
     setHumanizedMetrics({
       roomCount: rooms.length,
-      totalAreaM2: rooms.reduce(
-        (sum, room) => sum + polygonAreaM2(room.corners.map((c) => ({ x: c.x, y: c.y }))),
-        0
-      )
+      totalAreaM2: rooms.reduce((sum, room) => sum + usableRoomAreaM2(room), 0)
     })
   }, [])
 

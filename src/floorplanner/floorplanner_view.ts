@@ -15,9 +15,16 @@ import {
   findRoomLabel,
   formatAreaM2Pt,
   isPointInPolygon,
-  polygonAreaM2,
+  usableRoomAreaM2,
   resolveFloorMaterial
 } from './humanized_style'
+import {
+  boxAround,
+  dimensionFaces,
+  layoutDimensions,
+  openingBoxes,
+  type Box
+} from './dimension_layout'
 import { getFurnitureDefinition } from '../loaders/furniture_catalog'
 import { findFloorTextureByUrl } from '../three/floor_catalog'
 import type { TopDownSnapshot } from '../three/topdown_renderer'
@@ -200,7 +207,7 @@ export class FloorplannerView {
 
     this.drawFloorItems()
 
-    this.drawRoomLabels()
+    const nameBoxes = this.drawRoomLabels()
 
     this.floorplan.getWalls().forEach((wall) => {
       this.drawWall(wall)
@@ -218,9 +225,7 @@ export class FloorplannerView {
       this.drawTarget(this.viewmodel.targetX, this.viewmodel.targetY, this.viewmodel.lastNode)
     }
 
-    this.floorplan.getWalls().forEach((wall) => {
-      this.drawWallLabels(wall)
-    })
+    this.drawDimensions(this.floorplan.getWalls(), nameBoxes)
   }
 
   /**
@@ -597,17 +602,15 @@ export class FloorplannerView {
     }
 
     // 10. Elegant room labels with real calculated m² areas
-    if (this.humanizedOptions.showRoomLabels) {
-      this.drawHumanizedRoomLabels(rooms, labels, pxPerCm)
-    }
+    const nameBoxes = this.humanizedOptions.showRoomLabels
+      ? this.drawHumanizedRoomLabels(rooms, labels, pxPerCm)
+      : []
 
     // 11. Dimensions only when toggled on (or on active hovered wall while editing)
     if (this.humanizedOptions.showDimensions) {
-      walls.forEach((wall) => {
-        this.drawWallLabels(wall)
-      })
+      this.drawDimensions(walls, nameBoxes)
     } else if (!this.isExporting && this.viewmodel.activeWall) {
-      this.drawWallLabels(this.viewmodel.activeWall)
+      this.drawDimensions([this.viewmodel.activeWall], nameBoxes)
     }
   }
 
@@ -616,8 +619,9 @@ export class FloorplannerView {
     rooms: Room[],
     labels: Array<{ name: string; x: number; y: number }>,
     pxPerCm: number
-  ) {
+  ): Box[] {
     const ctx = this.context
+    const boxes: Box[] = []
     const baseTitleSize = Math.max(8, Math.min(12, Math.round(pxPerCm * 17)))
     const baseAreaSize = Math.max(7, Math.min(10, baseTitleSize - 1.5))
 
@@ -631,7 +635,7 @@ export class FloorplannerView {
       if (room.corners.length < 3) continue
       const poly = room.corners.map((c) => ({ x: c.x, y: c.y }))
       const matched = findRoomLabel(poly, labels)
-      const areaM2 = polygonAreaM2(poly)
+      const areaM2 = usableRoomAreaM2(room)
       if (!matched && areaM2 < 2.5) continue
 
       const isCompactRoom = areaM2 < 5
@@ -649,6 +653,13 @@ export class FloorplannerView {
 
       const nameText = matched ? matched.name.toUpperCase() : ''
       const areaText = formatAreaM2Pt(areaM2)
+
+      ctx.font = `700 ${titleSize}px Inter, system-ui, -apple-system, sans-serif`
+      const nameWidth = nameText ? ctx.measureText(nameText).width : 0
+      ctx.font = `500 ${areaSize}px Inter, system-ui, -apple-system, sans-serif`
+      const blockWidth = Math.max(nameWidth, ctx.measureText(areaText).width) + 4
+      const blockHeight = (nameText ? titleSize + areaSize : areaSize) * 1.2 + 4
+      boxes.push(boxAround({ x: sx, y: sy }, blockWidth, blockHeight))
 
       // Clean borderless architectural typography with crisp white halo (keeps 3D furniture visible)
       ctx.save()
@@ -689,9 +700,12 @@ export class FloorplannerView {
       ctx.strokeText(label.name.toUpperCase(), sx, sy)
       ctx.fillStyle = '#23252a'
       ctx.fillText(label.name.toUpperCase(), sx, sy)
+      const width = ctx.measureText(label.name.toUpperCase()).width + 4
+      boxes.push(boxAround({ x: sx, y: sy }, width, baseTitleSize + 4))
     }
 
     ctx.restore()
+    return boxes
   }
 
   /** Draw top-down neutral CAD silhouettes for floor furniture items */
@@ -731,9 +745,10 @@ export class FloorplannerView {
   }
 
   /** Draw subtle architectural room name labels when defined on the floorplan */
-  private drawRoomLabels() {
+  private drawRoomLabels(): Box[] {
     const labels = this.floorplan.getRoomLabels()
-    if (!labels || labels.length === 0) return
+    if (!labels || labels.length === 0) return []
+    const boxes: Box[] = []
 
     const ctx = this.context
     const pxPerCm = this.viewmodel.getPixelsPerCm()
@@ -753,8 +768,11 @@ export class FloorplannerView {
       ctx.strokeText(label.name.toUpperCase(), sx, sy)
       ctx.fillStyle = '#262626'
       ctx.fillText(label.name.toUpperCase(), sx, sy)
+      const width = ctx.measureText(label.name.toUpperCase()).width + 4
+      boxes.push(boxAround({ x: sx, y: sy }, width, fontSize + 4))
     }
     ctx.restore()
+    return boxes
   }
 
   /** Draw architectural 2D symbols for doors and windows attached to a wall */
@@ -1085,22 +1103,6 @@ export class FloorplannerView {
   }
 
   /** */
-  private drawWallLabels(wall: Wall) {
-    // we'll just draw the shorter label... idk
-    if (wall.backEdge && wall.frontEdge) {
-      if (wall.backEdge.interiorDistance < wall.frontEdge.interiorDistance) {
-        this.drawEdgeLabel(wall.backEdge)
-      } else {
-        this.drawEdgeLabel(wall.frontEdge)
-      }
-    } else if (wall.backEdge) {
-      this.drawEdgeLabel(wall.backEdge)
-    } else if (wall.frontEdge) {
-      this.drawEdgeLabel(wall.frontEdge)
-    }
-  }
-
-  /** */
   private drawWall(wall: Wall) {
     const hover = wall === this.viewmodel.activeWall
     let color = wallColor
@@ -1125,46 +1127,68 @@ export class FloorplannerView {
     }
   }
 
-  /** */
-  private drawEdgeLabel(edge: HalfEdge) {
-    const pos = edge.interiorCenter()
-    const length = edge.interiorDistance()
-    if (length < 60) {
-      // dont draw labels on walls this short
-      return
-    }
+  /** Canvas area taken by the doors and windows of every wall */
+  private openingObstacles(): Box[] {
+    const toCanvas = (p: { x: number; y: number }) => ({
+      x: this.viewmodel.convertX(p.x),
+      y: this.viewmodel.convertY(p.y)
+    })
+    const pxPerCm = this.viewmodel.getPixelsPerCm()
+    return this.floorplan.getWalls().flatMap((wall) =>
+      (wall.items ?? []).flatMap((item) => {
+        const opening = computeWallOpening2D(
+          { x: wall.getStartX(), y: wall.getStartY() },
+          { x: wall.getEndX(), y: wall.getEndY() },
+          { x: item.position.x, y: item.position.z },
+          item.halfSize?.x ?? 0,
+          item.metadata?.itemType,
+          item.metadata?.description,
+          item.metadata?.modelUrl
+        )
+        if (!opening) return []
+        return openingBoxes(opening, toCanvas, Math.max((wall.thickness * pxPerCm) / 2, 3))
+      })
+    )
+  }
+
+  /** Writes the length of each wall where it covers no name, door or window */
+  private drawDimensions(walls: Wall[], nameBoxes: Box[]) {
     const isHumanized = this.humanizedOptions.enabled
     const pxPerCm = this.viewmodel.getPixelsPerCm()
-    if (isHumanized && pxPerCm < 0.35 && length < 150) {
-      return
-    }
-    const text = Dimensioning.cmToMeasure(length)
-    const sx = this.viewmodel.convertX(pos.x)
-    const sy = this.viewmodel.convertY(pos.y)
-    if (isHumanized) {
-      const fontSize = Math.max(8, Math.min(10.5, Math.round(pxPerCm * 18)))
-      this.context.save()
-      this.context.font = `600 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`
-      this.context.textBaseline = 'middle'
-      this.context.textAlign = 'center'
-      this.context.strokeStyle = 'rgba(255, 255, 255, 0.94)'
-      this.context.lineWidth = 3.2
-      this.context.lineJoin = 'round'
-      this.context.strokeText(text, sx, sy)
-      this.context.fillStyle = '#27292e'
-      this.context.fillText(text, sx, sy)
-      this.context.restore()
-      return
-    }
-    this.context.font = 'normal 12px Arial'
-    this.context.fillStyle = '#000000'
-    this.context.textBaseline = 'middle'
-    this.context.textAlign = 'center'
-    this.context.strokeStyle = '#ffffff'
-    this.context.lineWidth = 4
+    const fontSize = isHumanized ? Math.max(8, Math.min(10.5, Math.round(pxPerCm * 18))) : 12
+    const ctx = this.context
+    ctx.save()
+    ctx.font = isHumanized
+      ? `600 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`
+      : `normal ${fontSize}px Arial`
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = isHumanized ? 3.2 : 4
+    ctx.strokeStyle = isHumanized ? 'rgba(255, 255, 255, 0.94)' : '#ffffff'
+    ctx.fillStyle = isHumanized ? '#27292e' : '#000000'
 
-    this.context.strokeText(text, sx, sy)
-    this.context.fillText(text, sx, sy)
+    const faces = walls.map((wall) =>
+      dimensionFaces(
+        wall,
+        (x) => this.viewmodel.convertX(x),
+        (y) => this.viewmodel.convertY(y),
+        (cm) => Dimensioning.cmToMeasure(cm),
+        (text) => ctx.measureText(text).width,
+        // short walls are not measured, nor are the smallest ones on a small plan
+        isHumanized && pxPerCm < 0.35 ? 150 : 60
+      )
+    )
+    const obstacles = [...nameBoxes, ...this.openingObstacles()]
+    for (const label of layoutDimensions(faces, obstacles, fontSize)) {
+      ctx.save()
+      ctx.translate(label.x, label.y)
+      ctx.rotate(label.angle)
+      ctx.strokeText(label.text, 0, 0)
+      ctx.fillText(label.text, 0, 0)
+      ctx.restore()
+    }
+    ctx.restore()
   }
 
   /** */

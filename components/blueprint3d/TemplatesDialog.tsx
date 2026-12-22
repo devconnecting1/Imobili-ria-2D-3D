@@ -148,7 +148,7 @@ export function TemplatesDialog({
                     <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
                       <div>
                         <p className="text-xs font-medium text-muted-foreground tabular-nums">
-                          {tpl.categoryLabel} · {tpl.totalArea} · {tpl.specsSummary}
+                          {tpl.categoryLabel} · {tpl.totalArea} úteis · {tpl.specsSummary}
                         </p>
                         <h3 className="mt-1 text-base font-semibold text-foreground">
                           {tpl.title}
@@ -158,7 +158,7 @@ export function TemplatesDialog({
                       {/* Room area breakdown */}
                       <div className="border-t border-border/70 pt-3">
                         <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Áreas dos ambientes
+                          Área útil dos ambientes
                         </h4>
                         <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
                           {tpl.rooms.map((room) => (

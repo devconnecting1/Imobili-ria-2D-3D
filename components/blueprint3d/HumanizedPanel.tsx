@@ -99,7 +99,7 @@ export function HumanizedPanel({
                 Planta Humanizada
               </h2>
               <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
-                {roomCount} {roomCount === 1 ? 'ambiente' : 'ambientes'} · {formatAreaM2Pt(totalAreaM2)}
+                {roomCount} {roomCount === 1 ? 'ambiente' : 'ambientes'} · {formatAreaM2Pt(totalAreaM2)} úteis
               </p>
             </div>
             <Button

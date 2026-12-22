@@ -91,7 +91,7 @@ export function PropertyStartSheet({
                           <Icon className="h-3.5 w-3.5 shrink-0" />
                           <span>{tpl.categoryLabel}</span>
                           <span className="text-muted-foreground">·</span>
-                          <span className="text-foreground tabular-nums">{tpl.totalArea}</span>
+                          <span className="text-foreground tabular-nums">{tpl.totalArea} úteis</span>
                         </div>
                         <h3 className="mt-1 text-sm sm:text-[15px] font-semibold text-foreground leading-snug">
                           {tpl.title}

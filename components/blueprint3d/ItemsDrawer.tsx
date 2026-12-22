@@ -74,6 +74,7 @@ export function ItemsDrawer({
               key={categoryRequestKey}
               onItemSelect={onItemSelect}
               initialCategory={initialCategory}
+              active={isOpen}
             />
           </div>
         </div>

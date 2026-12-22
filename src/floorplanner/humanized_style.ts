@@ -161,6 +161,11 @@ export function polygonAreaM2(polygon: PointXY[]): number {
   return polygonAreaCm2(polygon) / 10000
 }
 
+/** Floor left inside the walls, which is what a listing calls the usable area */
+export function usableRoomAreaM2(room: { corners: PointXY[]; interiorCorners: PointXY[] }): number {
+  return polygonAreaM2(room.interiorCorners.length >= 3 ? room.interiorCorners : room.corners)
+}
+
 export function formatAreaM2Pt(areaM2: number): string {
   return `${Math.max(0, areaM2).toFixed(2).replace('.', ',')} m²`
 }
