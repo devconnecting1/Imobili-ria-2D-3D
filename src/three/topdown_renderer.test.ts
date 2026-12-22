@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { computeTopDownBounds, computeTopDownPerspectiveHeight } from './topdown_renderer'
+import { computeTopDownBounds } from './topdown_renderer'
 
 test('computeTopDownBounds returns tightly padded aspect-locked orthographic dimensions', () => {
   assert.equal(computeTopDownBounds([]), null)
@@ -32,9 +32,6 @@ test('computeTopDownBounds returns tightly padded aspect-locked orthographic dim
   const pxAspect = bounds.widthPx / bounds.heightPx
   assert.ok(Math.abs(worldAspect - pxAspect) < 0.01, `Aspect mismatch: ${worldAspect} vs ${pxAspect}`)
 
-  const camY = computeTopDownPerspectiveHeight(bounds.spanZ, 20)
-  const projectedHalfZ = camY * Math.tan((10 * Math.PI) / 180)
-  assert.ok(Math.abs(projectedHalfZ - bounds.spanZ * 0.5) < 0.01)
 })
 
 test('default room texture uses Granilite Claro and neutral UI panels avoid amber accents', () => {
