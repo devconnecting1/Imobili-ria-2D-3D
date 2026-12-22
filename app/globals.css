@@ -223,6 +223,12 @@
   body {
     @apply bg-background text-foreground font-global;
   }
+  /* the app fills the screen: the page itself never scrolls or pulls to refresh */
+  html,
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
 }
 
 /* ------------------------------------------------------------------

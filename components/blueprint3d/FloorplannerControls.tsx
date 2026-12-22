@@ -1,6 +1,6 @@
 'use client'
 
-import { Move, Pencil, Trash2, Check, LayoutTemplate, Sparkles } from 'lucide-react'
+import { Move, Pencil, Trash2, Check, Sparkles } from 'lucide-react'
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useTranslations } from 'next-intl'
@@ -10,7 +10,6 @@ interface FloorplannerControlsProps {
   mode: 'move' | 'draw' | 'delete'
   onModeChange: (mode: 'move' | 'draw' | 'delete') => void
   onDone: () => void
-  onTemplatesClick?: () => void
   humanizedEnabled?: boolean
   onHumanizedToggle?: () => void
 }
@@ -19,7 +18,6 @@ export function FloorplannerControls({
   mode,
   onModeChange,
   onDone,
-  onTemplatesClick,
   humanizedEnabled = false,
   onHumanizedToggle
 }: FloorplannerControlsProps) {
@@ -30,87 +28,54 @@ export function FloorplannerControls({
   if (isMobile) {
     return (
       <>
-        {/* Top-right Humanized + Template + Done buttons aligned cleanly with the h-14 top bar */}
-        <div className="fixed top-2.5 right-2.5 z-[60] flex items-center gap-1.5 pointer-events-auto">
-          {onHumanizedToggle && (
-            <Button
-              size="icon"
-              variant={humanizedEnabled ? 'default' : 'outline'}
-              onClick={onHumanizedToggle}
-              aria-pressed={humanizedEnabled}
-              aria-label={humanizedEnabled ? t('humanizedDisable') : t('humanizedEnable')}
-              title={t('humanized')}
-              className={cn(
-                'h-9 w-9 shadow-sm active:scale-95 transition-all',
-                humanizedEnabled
-                  ? 'bg-[#3b3d42] text-white border-[#2a2c30] hover:bg-[#2a2c30]'
-                  : 'bg-background/90 backdrop-blur-sm'
-              )}
-            >
-              <Sparkles className="h-4 w-4" />
-            </Button>
-          )}
-          {onTemplatesClick && (
-            <Button
-              size="icon"
-              variant="outline"
-              onClick={onTemplatesClick}
-              className="h-9 w-9 bg-background/90 backdrop-blur-sm shadow-sm active:scale-95 transition-transform"
-              aria-label={tSidebar('templates')}
-            >
-              <LayoutTemplate className="h-4 w-4" />
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="default"
-            onClick={onDone}
-            className="h-9 px-3 font-medium shadow-md active:scale-95 transition-transform whitespace-nowrap"
-            aria-label={t('done')}
-          >
-            <Check className="h-4 w-4 mr-1" />
-            <span>{t('done')}</span>
-          </Button>
-        </div>
-
         {/* Bottom thumb-zone tool dock */}
         <div
           role="toolbar"
           aria-label={tSidebar('floorplanTools')}
-          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 p-1.5 bg-background/90 backdrop-blur-md border border-border rounded-2xl shadow-lg pointer-events-auto"
+          className="absolute inset-x-0 bottom-3 mx-auto w-max z-40 flex items-center gap-1 p-1.5 bg-background/90 backdrop-blur-md border border-border rounded-2xl shadow-lg pointer-events-auto"
         >
           <Button
             size="sm"
             variant={mode === 'move' ? 'default' : 'ghost'}
             onClick={() => onModeChange('move')}
-            className="h-11 min-w-[68px] px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
             aria-label={t('moveWalls')}
             aria-pressed={mode === 'move'}
           >
             <Move className="h-4 w-4" />
-            <span className="text-xs font-medium whitespace-nowrap">{t('moveShort')}</span>
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('moveShort')}</span>
           </Button>
           <Button
             size="sm"
             variant={mode === 'draw' ? 'default' : 'ghost'}
             onClick={() => onModeChange('draw')}
-            className="h-11 min-w-[68px] px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
             aria-label={t('drawWalls')}
             aria-pressed={mode === 'draw'}
           >
             <Pencil className="h-4 w-4" />
-            <span className="text-xs font-medium whitespace-nowrap">{t('drawShort')}</span>
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('drawShort')}</span>
           </Button>
           <Button
             size="sm"
             variant={mode === 'delete' ? 'default' : 'ghost'}
             onClick={() => onModeChange('delete')}
-            className="h-11 min-w-[68px] px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
             aria-label={t('deleteWalls')}
             aria-pressed={mode === 'delete'}
           >
             <Trash2 className="h-4 w-4" />
-            <span className="text-xs font-medium whitespace-nowrap">{t('deleteShort')}</span>
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('deleteShort')}</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onDone}
+            className="h-12 min-w-[68px] px-2 has-[>svg]:px-2 rounded-xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-transform"
+            aria-label={t('done')}
+          >
+            <Check className="h-4 w-4" />
+            <span className="text-[11px] leading-none font-medium whitespace-nowrap">{t('done')}</span>
           </Button>
         </div>
       </>
@@ -172,18 +137,6 @@ export function FloorplannerControls({
             >
               <Sparkles className="h-4 w-4" />
               {t('humanized')}
-            </Button>
-          )}
-          {onTemplatesClick && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={onTemplatesClick}
-              className="flex items-center gap-1.5 font-medium whitespace-nowrap"
-              aria-label={tSidebar('templates')}
-            >
-              <LayoutTemplate className="h-4 w-4" />
-              {tSidebar('templates')}
             </Button>
           )}
           <Button

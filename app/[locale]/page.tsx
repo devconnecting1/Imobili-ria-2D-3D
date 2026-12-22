@@ -11,7 +11,7 @@ export default async function HomePage({ params }: HomePageProps) {
   setRequestLocale(locale)
 
   return (
-    <div className="w-full h-screen overflow-hidden bg-background">
+    <div className="fixed inset-0 overflow-hidden bg-background">
       <Blueprint3DApp config={{ isLanguageOption: true }} />
     </div>
   )

@@ -20,7 +20,8 @@
       "newPlan": "Nova Planta",
       "savePlan": "Salvar Planta",
       "downloadPlan": "Baixar Planta",
-      "loadPlan": "Carregar Planta"
+      "loadPlan": "Carregar Planta",
+      "save": "Salvar"
     },
     "floorplanner": {
       "moveWalls": "Mover Paredes",
@@ -408,6 +409,14 @@
           "selectRoomType": "Selecionar Tipo de Ambiente"
         }
       }
+    },
+    "offline": {
+      "badge": "Sem internet",
+      "offline": "Sem internet. O app continua funcionando.",
+      "online": "A internet voltou.",
+      "ready": "Pronto para usar sem internet.",
+      "updated": "Nova versão pronta. Salve a planta antes de atualizar.",
+      "reload": "Atualizar"
     }
   }
 }

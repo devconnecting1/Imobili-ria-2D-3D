@@ -20,7 +20,8 @@
       "newPlan": "新建方案",
       "savePlan": "保存方案",
       "downloadPlan": "下载方案",
-      "loadPlan": "加载方案"
+      "loadPlan": "加载方案",
+      "save": "儲存"
     },
     "floorplanner": {
       "moveWalls": "移动墙体",
@@ -408,6 +409,14 @@
           "selectRoomType": "选择房间类型"
         }
       }
+    },
+    "offline": {
+      "badge": "離線",
+      "offline": "沒有網路，應用程式仍可繼續使用。",
+      "online": "網路已恢復。",
+      "ready": "現在可以離線使用。",
+      "updated": "新版本已就緒。更新前請先儲存平面圖。",
+      "reload": "更新"
     }
   }
 }

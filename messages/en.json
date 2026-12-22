@@ -20,7 +20,8 @@
       "newPlan": "New Plan",
       "savePlan": "Save Plan",
       "downloadPlan": "Download Plan",
-      "loadPlan": "Load Plan"
+      "loadPlan": "Load Plan",
+      "save": "Save"
     },
     "floorplanner": {
       "moveWalls": "Move Walls",
@@ -408,6 +409,14 @@
           "selectRoomType": "Select Room Type"
         }
       }
+    },
+    "offline": {
+      "badge": "Offline",
+      "offline": "No internet. The app keeps working.",
+      "online": "Back online.",
+      "ready": "Ready to use without internet.",
+      "updated": "A new version is ready. Save your plan before updating.",
+      "reload": "Update"
     }
   }
 }

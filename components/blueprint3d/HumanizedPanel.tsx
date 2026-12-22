@@ -34,10 +34,10 @@ export function HumanizedPanel({
       {!open && (
         <div
           className={cn(
-            'fixed z-40 flex items-center gap-1.5 rounded-2xl border border-border/80 bg-background/92 p-1.5 shadow-lg backdrop-blur-md pointer-events-auto',
+            'absolute z-40 flex items-center gap-1.5 rounded-2xl border border-border/80 bg-background/92 p-1.5 shadow-lg backdrop-blur-md pointer-events-auto',
             isMobile
-              ? 'left-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
-              : 'left-5 bottom-5'
+              ? 'left-3 bottom-20'
+              : 'left-5 bottom-3'
           )}
         >
           <Button
@@ -83,7 +83,7 @@ export function HumanizedPanel({
             'fixed z-[65] flex flex-col overflow-hidden border border-border bg-background/97 shadow-2xl backdrop-blur-md pointer-events-auto',
             isMobile
               ? 'inset-x-0 bottom-0 max-h-[76dvh] rounded-t-2xl border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]'
-              : 'left-5 bottom-5 w-[340px] max-h-[calc(100vh-110px)] rounded-2xl'
+              : 'left-5 bottom-12 w-[340px] max-h-[calc(100dvh-130px)] rounded-2xl'
           )}
         >
           {isMobile && (

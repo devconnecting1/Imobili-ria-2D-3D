@@ -18,6 +18,7 @@ import { SaveFloorplanDialog } from './SaveFloorplanDialog'
 import { TemplatesDialog } from './TemplatesDialog'
 import { PropertyStartSheet } from './PropertyStartSheet'
 import { TouchHelp } from './TouchHelp'
+import { AppFooter } from './AppFooter'
 import { ControlsHelp } from './ControlsHelp'
 import DefaultFloorplan from '@blueprint3d/templates/default.json'
 import { blueprintStorage } from '@/services/storage'
@@ -728,11 +729,12 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
         description: item.description
       }
 
+      // the drawer also opens from the 2D view, now that the footer stays there
+      if (viewMode !== '3d') handleViewChange('3d')
       blueprint3dRef.current.model.scene.addItem(parseInt(item.type), item.model, metadata)
       setActiveTab('edit')
-      setViewMode('3d')
     },
-    [tItems]
+    [tItems, viewMode, handleViewChange]
   )
 
   const handleTextureSelect = useCallback(
@@ -763,11 +765,12 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
     [tTexture]
   )
 
+  // header and footer are part of the column, so the plan always sits between them
   return (
-    <div className="relative h-full w-full">
+    <div className="relative flex h-full w-full flex-col">
       {/* Top Navigation Bar */}
       {!isFullscreen && (
-        <div className="absolute top-0 left-0 right-0 z-50">
+        <div data-testid="app-header" className="relative z-40 shrink-0 bg-background pt-[env(safe-area-inset-top)]">
           <TopNavBar
             activeTab={activeTab}
             onTabChange={handleTabChange}
@@ -778,12 +781,14 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
             onNew={handleNew}
             onTemplatesClick={() => setTemplatesOpen(true)}
             currentBlueprintName={currentBlueprint?.name}
+            humanizedEnabled={humanizedOptions.enabled}
+            onHumanizedToggle={handleHumanizedToggle}
           />
         </div>
       )}
 
       {/* Main Content Area */}
-      <div ref={contentRef} className="h-full w-full relative overflow-hidden">
+      <div ref={contentRef} data-testid="app-content" className="relative min-h-0 w-full flex-1 overflow-hidden">
         <TouchHelp />
 
         {/* Projects View */}
@@ -796,7 +801,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
               onBlueprintLoad={(layoutData, roomType, id, name) => {
                 handleLoadFloorplan(layoutData, roomType, id, name)
                 setActiveTab('edit')
-                setViewMode('3d')
+                handleViewChange('3d')
               }}
             />
           )}
@@ -854,7 +859,6 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
                   mode={floorplannerMode}
                   onModeChange={handleFloorplannerModeChange}
                   onDone={handleFloorplannerDone}
-                  onTemplatesClick={() => setTemplatesOpen(true)}
                   humanizedEnabled={humanizedOptions.enabled}
                   onHumanizedToggle={handleHumanizedToggle}
                 />
@@ -876,7 +880,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
                   </div>
                 )}
                 {(floorplannerMode === 'draw' || floorplannerMode === 'delete') && isMobile && (
-                  <div className="fixed left-1/2 -translate-x-1/2 top-[4.25rem] z-30 pointer-events-none bg-background/90 backdrop-blur-sm border border-border text-foreground px-3 py-1 rounded-full text-xs font-medium shadow-sm whitespace-nowrap">
+                  <div className="absolute left-1/2 -translate-x-1/2 top-3 z-30 pointer-events-none bg-background/90 backdrop-blur-sm border border-border text-foreground px-3 py-1 rounded-full text-xs font-medium shadow-sm whitespace-nowrap">
                     {floorplannerMode === 'draw'
                       ? 'Toque para marcar pontos da parede'
                       : 'Toque em uma parede para excluir'}
@@ -892,8 +896,8 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
             <div
               className={
                 isMobile
-                  ? 'fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[45]'
-                  : 'absolute right-4 top-20 z-[70]'
+                  ? 'absolute bottom-3 left-3 right-3 z-[45]'
+                  : 'absolute right-4 top-3 z-[70]'
               }
             >
               <ContextMenu
@@ -910,8 +914,8 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
             <div
               className={
                 isMobile
-                  ? 'fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[45]'
-                  : 'absolute right-4 top-20 z-[70]'
+                  ? 'absolute bottom-3 left-3 right-3 z-[45]'
+                  : 'absolute right-4 top-3 z-[70]'
               }
             >
               <TextureSelector
@@ -934,8 +938,8 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
             <div
               className={
                 isMobile
-                  ? 'fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 right-3 z-[45]'
-                  : 'absolute right-4 top-20 z-[70]'
+                  ? 'absolute bottom-3 left-3 right-3 z-[45]'
+                  : 'absolute right-4 top-3 z-[70]'
               }
             >
               <BedSizeInput onSizeChange={onBedSizeChange} />
@@ -944,23 +948,13 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
         </div>
       </div>
 
-      {/* Current Blueprint Name indicator (desktop only; shown in top bar on mobile) */}
-      {(currentBlueprint || activeTemplate) &&
-        !isFullscreen &&
-        activeTab !== 'projects' &&
-        !isMobile &&
-        !(viewMode === '2d' && humanizedOptions.enabled) && (
-          <div className="absolute bottom-16 left-4 z-30 pointer-events-none">
-            <span className="text-xs text-muted-foreground/80 bg-background/70 backdrop-blur-sm px-2.5 py-1 rounded-md border border-border/40">
-              {currentBlueprint?.name || activeTemplate?.title}
-            </span>
-          </div>
-        )}
-
-      {/* Mobile Bottom Tab Bar (shown in 3D and Projects modes) */}
-      {isMobile && !isFullscreen && !(activeTab === 'edit' && viewMode === '2d') && (
-        <MobileBottomNav activeTab={activeTab} onTabChange={handleTabChange} />
-      )}
+      {/* Footer: tabs on phones, plan name and connection state on wider screens */}
+      {!isFullscreen &&
+        (isMobile ? (
+          <MobileBottomNav activeTab={activeTab} onTabChange={handleTabChange} />
+        ) : (
+          <AppFooter planName={currentBlueprint?.name || activeTemplate?.title} />
+        ))}
 
       {/* Items Drawer */}
       <ItemsDrawer
