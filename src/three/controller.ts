@@ -339,11 +339,14 @@ export class Controller {
       this.mouse,
       items as any as THREE.Object3D[],
       false,
+      true,
       true
     )
 
     if (intersects.length > 0) {
-      this.intersectedObject = intersects[0].object as unknown as Item
+      const hit = intersects[0].object
+      // an ajar door leaf stands for the door it belongs to
+      this.intersectedObject = (hit.userData.isDoorLeaf ? hit.parent : hit) as unknown as Item
     } else {
       this.intersectedObject = null
     }

@@ -41,6 +41,9 @@ export abstract class Item extends THREE.Mesh {
   /** Does this object affect other floor items */
   public obstructFloorMoves = true
 
+  /** Called each time the item lands somewhere, for parts that depend on where */
+  public onPlaced: (() => void) | null = null
+
   /** */
   public position_set: boolean
 
@@ -182,7 +185,9 @@ export abstract class Item extends THREE.Mesh {
     const on = this.hover || this.selected
     this.highlighted = on
     const hex = on ? this.emissiveColor : 0x000000
-    const materials = Array.isArray(this.material) ? this.material : [this.material]
+    const materials = [this, ...(this.children as THREE.Mesh[])].flatMap((mesh) =>
+      mesh.material ? (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) : []
+    )
     materials.forEach((material) => {
       if ('emissive' in material && material.emissive) {
         ;(material as any).emissive.setHex(hex)

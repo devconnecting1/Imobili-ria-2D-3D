@@ -3,13 +3,35 @@ import { Utils } from '../core/utils'
 import { EventEmitter } from '../core/events'
 import { Factory } from '../items/factory'
 import type { Item } from '../items/item'
+import type { WallItem } from '../items/wall_item'
 import type { Model } from './model'
 import { JSONLoader } from '../loaders/JSONLoader'
 import { GLBLoader } from '../loaders/GLBLoader'
 import { isProceduralOpeningUrl } from '../loaders/opening_catalog'
-import { buildProceduralOpening } from '../loaders/procedural_openings'
+import { buildProceduralOpening, type DoorLeafPart } from '../loaders/procedural_openings'
+import { doorPose, hangDoorLeaves } from '../loaders/door_leaves'
+import { computeWallOpening2D } from '../floorplanner/opening_geometry'
 import { isProceduralFurnitureUrl } from '../loaders/furniture_catalog'
 import { buildProceduralFurniture } from '../loaders/procedural_furniture'
+
+/** Hangs a door's leaves so they open the way the 2D plan draws them */
+function hangLeavesOnItem(item: Item, leaves: DoorLeafPart[]) {
+  const wall = (item as Item & Partial<Pick<WallItem, 'hostWall'>>).hostWall?.()
+  if (!wall) return
+  const start = { x: wall.getStartX(), y: wall.getStartY() }
+  const end = { x: wall.getEndX(), y: wall.getEndY() }
+  const meta = item.metadata as { itemType?: number; description?: string; modelUrl?: string }
+  const opening = computeWallOpening2D(
+    start,
+    end,
+    { x: item.position.x, y: item.position.z },
+    item.halfSize.x,
+    meta.itemType,
+    meta.description,
+    meta.modelUrl
+  )
+  hangDoorLeaves(item, leaves, doorPose(opening, start, end, item.position, item.rotation.y))
+}
 
 /**
  * The Scene is a manager of Items and also links to a ThreeJS scene.
@@ -143,10 +165,14 @@ export class Scene {
   ): void {
     itemType = itemType || 1
     const scope = this
-    const loaderCallback = (geometry: THREE.BufferGeometry, materials: THREE.Material[]) => {
+    const loaderCallback = (
+      geometry: THREE.BufferGeometry,
+      materials: THREE.Material[],
+      leaves: DoorLeafPart[] = []
+    ) => {
 
       // Ensure materials are properly configured for visibility
-      materials.forEach((mat) => {
+      ;[...materials, ...leaves.flatMap((leaf) => leaf.materials)].forEach((mat) => {
         // Make sure materials are double-sided to avoid backface culling issues
         mat.side = THREE.DoubleSide
         // Enable depth testing; disable depthWrite on transparent glass so sorting stays clean
@@ -168,6 +194,7 @@ export class Scene {
       scope.items.push(item)
       scope.add(item)
 
+      if (leaves.length > 0) item.onPlaced = () => hangLeavesOnItem(item, leaves)
       item.initObject()
       scope.itemLoadedCallbacks.fire(item)
     }
@@ -177,7 +204,7 @@ export class Scene {
     if (isProceduralOpeningUrl(fileName)) {
       try {
         const asset = buildProceduralOpening(fileName)
-        loaderCallback(asset.geometry, asset.materials)
+        loaderCallback(asset.geometry, asset.materials, asset.leaves)
       } catch (e) {
         console.error('Exception building procedural opening:', fileName, e)
         this.itemLoadErrorCallbacks.fire({ fileName, error: e })

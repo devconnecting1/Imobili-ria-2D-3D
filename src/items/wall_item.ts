@@ -65,6 +65,11 @@ export abstract class WallItem extends Item {
     this.boundRemoveFromScene = this.removeFromScene.bind(this)
   }
 
+  /** The wall this item hangs on, once placed */
+  public hostWall() {
+    return this.currentWallEdge?.wall ?? null
+  }
+
   /** Get the closet wall edge.
    * @returns The wall edge.
    */
@@ -150,6 +155,7 @@ export abstract class WallItem extends Item {
       this.position.copy(newPos)
       this.redrawWall()
     }
+    this.onPlaced?.()
   }
 
   /** */
@@ -158,6 +164,7 @@ export abstract class WallItem extends Item {
     this.boundMove(vec3)
     this.position.copy(vec3)
     this.redrawWall()
+    this.onPlaced?.()
   }
 
   /** */

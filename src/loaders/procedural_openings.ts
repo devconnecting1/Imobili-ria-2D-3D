@@ -6,9 +6,26 @@ import {
   type ProceduralOpeningId
 } from './opening_catalog'
 
+/** A door leaf kept apart from the frame, so it can stand ajar */
+export interface DoorLeafPart {
+  geometry: THREE.BufferGeometry
+  materials: THREE.Material[]
+  motion:
+    | {
+        type: 'swing'
+        /** Jamb that holds the hinge: -1 left, 1 right, 'plan' as the plan says */
+        hinge: -1 | 1 | 'plan'
+        /** Distance from the middle of the opening to the hinge */
+        halfSpan: number
+      }
+    | { type: 'slide'; distance: number }
+}
+
 export interface ProceduralOpeningAsset {
   geometry: THREE.BufferGeometry
   materials: THREE.Material[]
+  /** Swing leaves reach from the hinge towards +X; sliding ones are centred */
+  leaves: DoorLeafPart[]
 }
 
 interface PartEntry {
@@ -185,7 +202,20 @@ function finalizeParts(parts: PartEntry[], materials: THREE.Material[]): Procedu
 
   geoms.forEach((g) => g.dispose())
 
-  return { geometry: merged, materials: finalMaterials }
+  return { geometry: merged, materials: finalMaterials, leaves: [] }
+}
+
+/** A swing leaf modelled around x = 0 and moved so its hinge is at the origin */
+function swingLeaf(
+  parts: PartEntry[],
+  materials: THREE.Material[],
+  leafWidth: number,
+  hinge: -1 | 1 | 'plan',
+  halfSpan: number
+): DoorLeafPart {
+  for (const part of parts) part.geometry.translate(leafWidth / 2, 0, 0)
+  const { geometry, materials: used } = finalizeParts(parts, materials)
+  return { geometry, materials: used, motion: { type: 'swing', hinge, halfSpan } }
 }
 
 /** Add outer perimeter frame around [-W/2..W/2, -H/2..H/2] */
@@ -314,21 +344,9 @@ function buildStorefrontEntry(W: number, H: number, D: number): ProceduralOpenin
   const doorH = transomY - transomH * 0.375 - innerBottom
   const doorY = innerBottom + doorH / 2
   const railH = 4.2
-  for (const s of [-1, 1]) {
-    const lx = s * (leafGap / 2 + leafW / 2)
-    // Top & bottom aluminum patch rails on each glass leaf
-    parts.push(makeBoxPart(leafW - 0.6, railH, 4.2, lx, innerBottom + railH / 2, 0, 0))
-    parts.push(makeBoxPart(leafW - 0.6, railH, 4.2, lx, innerBottom + doorH - railH / 2, 0, 0))
-    // Stainless steel corner pivot patches
-    parts.push(makeBoxPart(10, 4.5, 4.8, s * (doorBayW / 2 - 5.5), innerBottom + 2.4, 0, 1))
-    parts.push(makeBoxPart(10, 4.5, 4.8, s * (doorBayW / 2 - 5.5), innerBottom + doorH - 2.4, 0, 1))
-    // Glass door leaf
-    parts.push(makeBoxPart(leafW - 0.8, doorH - railH * 2, 1.8, lx, doorY, 0, 4))
-    // Tall stainless steel push/pull handles near meeting center
-    pushDoubleSidedPullBar(parts, s * 10.5, innerBottom + 108, 62, 1.3, 1)
-  }
-  // Thin dark weatherstrip seal line at meeting edge
-  parts.push(makeBoxPart(0.9, doorH - 2, 1.9, 0, doorY, 0, 3))
+  const leaves = ([-1, 1] as const).map((jamb) =>
+    glassLeaf(materials, jamb, doorBayW / 2, leafW, doorH, innerBottom, railH, 62)
+  )
 
   // Center upper transom glass above double doors
   const cTopH = innerTop - (transomY + transomH * 0.375)
@@ -336,7 +354,7 @@ function buildStorefrontEntry(W: number, H: number, D: number): ProceduralOpenin
     makeBoxPart(doorBayW - 1.0, cTopH, 1.6, 0, transomY + transomH * 0.375 + cTopH / 2, 0, 4)
   )
 
-  return finalizeParts(parts, materials)
+  return { ...finalizeParts(parts, materials), leaves }
 }
 
 function buildGlassDoubleDoor(W: number, H: number, D: number): ProceduralOpeningAsset {
@@ -354,18 +372,34 @@ function buildGlassDoubleDoor(W: number, H: number, D: number): ProceduralOpenin
   const leafW = (innerW - leafGap) / 2
   const railH = 4.6
 
-  for (const s of [-1, 1]) {
-    const lx = s * (leafGap / 2 + leafW / 2)
-    parts.push(makeBoxPart(leafW - 0.4, railH, 4.2, lx, innerBottom + railH / 2, 0, 0))
-    parts.push(makeBoxPart(leafW - 0.4, railH, 4.2, lx, innerBottom + innerH - railH / 2, 0, 0))
-    parts.push(makeBoxPart(10, 4.6, 4.8, s * (innerW / 2 - 5.2), innerBottom + 2.4, 0, 1))
-    parts.push(makeBoxPart(10, 4.6, 4.8, s * (innerW / 2 - 5.2), innerBottom + innerH - 2.4, 0, 1))
-    parts.push(makeBoxPart(leafW - 0.6, innerH - railH * 2, 1.8, lx, innerBottom + innerH / 2, 0, 4))
-    pushDoubleSidedPullBar(parts, s * 10, innerBottom + 108, 60, 1.4, 1)
-  }
-  parts.push(makeBoxPart(0.9, innerH - 2, 1.9, 0, innerBottom + innerH / 2, 0, 3))
+  const leaves = ([-1, 1] as const).map((jamb) =>
+    glassLeaf(materials, jamb, innerW / 2, leafW, innerH, innerBottom, railH, 60)
+  )
 
-  return finalizeParts(parts, materials)
+  return { ...finalizeParts(parts, materials), leaves }
+}
+
+/** One frameless glass leaf, with its rails, pivots and pull bar */
+function glassLeaf(
+  materials: THREE.Material[],
+  jamb: -1 | 1,
+  halfSpan: number,
+  width: number,
+  height: number,
+  bottom: number,
+  railH: number,
+  barLength: number
+): DoorLeafPart {
+  const parts: PartEntry[] = [
+    makeBoxPart(width - 0.6, railH, 4.2, 0, bottom + railH / 2, 0, 0),
+    makeBoxPart(width - 0.6, railH, 4.2, 0, bottom + height - railH / 2, 0, 0),
+    // stainless pivot patches at the hinge end
+    makeBoxPart(10, 4.5, 4.8, -width / 2 + 5.5, bottom + 2.4, 0, 1),
+    makeBoxPart(10, 4.5, 4.8, -width / 2 + 5.5, bottom + height - 2.4, 0, 1),
+    makeBoxPart(width - 0.8, height - railH * 2, 1.8, 0, bottom + height / 2, 0, 4)
+  ]
+  pushDoubleSidedPullBar(parts, width / 2 - 9, bottom + 108, barLength, 1.3, 1)
+  return swingLeaf(parts, materials, width, jamb, halfSpan)
 }
 
 function buildStorefrontVitrine(W: number, H: number, D: number): ProceduralOpeningAsset {
@@ -416,9 +450,13 @@ function buildSlidingGlassDoor(
   const leafW = (innerW + overlap * (panelCount - 1)) / panelCount
   const leafY = -H / 2 + fw * 0.9 + innerH / 2
 
+  // the moving leaves are left partly open, over the fixed ones
+  const opened = leafW * 0.6
+  const shift = panelCount === 4 ? [0, -opened, opened, 0] : [0, -opened]
+
   for (let i = 0; i < panelCount; i++) {
     const xStart = -innerW / 2 + i * (leafW - overlap)
-    const lx = xStart + leafW / 2
+    const lx = xStart + leafW / 2 + shift[i]
     // Alternate panels on front/rear sliding tracks
     const zTrack =
       panelCount === 4
@@ -500,16 +538,16 @@ function buildInteriorSlidingDoor(W: number, H: number, D: number): ProceduralOp
     parts.push(makeBoxPart(W, 2.8, 1.8, 0, railY, s * railZ, 4))
   }
 
-  // Door leaf centered in wall cutout so both rooms see a crisp, hole-free sliding door
+  // The slab is kept apart, so it can stand partly slid into the wall
   const leafW = W - jamb * 1.6
   const leafH = H - jamb - 2.0
   const leafY = -H / 2 + leafH / 2 + 0.6
   const leafD = 4.2
-  parts.push(makeBoxPart(leafW, leafH, leafD, 0, leafY, 0, 1))
+  const slab: PartEntry[] = [makeBoxPart(leafW, leafH, leafD, 0, leafY, 0, 1)]
 
   // Subtle horizontal architectural grooves visible on both faces
   for (const gy of [-leafH * 0.22, 0, leafH * 0.22]) {
-    parts.push(makeBoxPart(leafW - 6, 0.9, leafD + 0.4, 0, leafY + gy, 0, 3))
+    slab.push(makeBoxPart(leafW - 6, 0.9, leafD + 0.4, 0, leafY + gy, 0, 3))
   }
 
   // Twin roller hangers on both faces strictly below H/2 (max Y = H/2 - 1.4)
@@ -522,10 +560,17 @@ function buildInteriorSlidingDoor(W: number, H: number, D: number): ProceduralOp
 
   // Vertical pull handles on both faces
   for (const s of [-1, 1]) {
-    parts.push(makeBoxPart(2.8, 18, 1.0, leafW * 0.36, leafY - 4, s * (leafD / 2 + 0.5), 2))
+    slab.push(makeBoxPart(2.8, 18, 1.0, 0, leafY - 4, s * (leafD / 2 + 0.5), 2))
   }
 
-  return finalizeParts(parts, materials)
+  const { geometry, materials: used } = finalizeParts(slab, materials)
+  const leaf: DoorLeafPart = {
+    geometry,
+    materials: used,
+    motion: { type: 'slide', distance: leafW * 0.6 }
+  }
+
+  return { ...finalizeParts(parts, materials), leaves: [leaf] }
 }
 
 function buildGlassPartition(W: number, H: number, D: number): ProceduralOpeningAsset {
@@ -554,15 +599,16 @@ function buildWoodEntryDoor(W: number, H: number, D: number): ProceduralOpeningA
   const leafD = 4.6
 
   // Solid walnut door slab
-  parts.push(makeBoxPart(leafW, leafH, leafD, 0, leafY, 0, 1))
+  const slab: PartEntry[] = [makeBoxPart(leafW, leafH, leafD, 0, leafY, 0, 1)]
   // Horizontal modern recessed trim strips
   for (const ry of [-leafH * 0.28, -leafH * 0.08, leafH * 0.12, leafH * 0.32]) {
-    parts.push(makeBoxPart(leafW - 2, 1.0, leafD + 0.4, 0, leafY + ry, 0, 3))
+    slab.push(makeBoxPart(leafW - 2, 1.0, leafD + 0.4, 0, leafY + ry, 0, 3))
   }
-  // Tall modern stainless steel bar pull handle on both faces
-  pushDoubleSidedPullBar(parts, leafW * 0.35, leafY - 2, 56, leafD / 2, 2)
+  // Tall modern stainless steel bar pull handle on both faces, away from the hinge
+  pushDoubleSidedPullBar(slab, leafW * 0.35, leafY - 2, 56, leafD / 2, 2)
+  const leaf = swingLeaf(slab, materials, leafW, 'plan', leafW / 2)
 
-  return finalizeParts(parts, materials)
+  return { ...finalizeParts(parts, materials), leaves: [leaf] }
 }
 
 function buildWoodInteriorDoor(W: number, H: number, D: number): ProceduralOpeningAsset {
@@ -578,15 +624,16 @@ function buildWoodInteriorDoor(W: number, H: number, D: number): ProceduralOpeni
   const leafD = 3.8
 
   // Contemporary matte white slab
-  parts.push(makeBoxPart(leafW, leafH, leafD, 0, leafY, 0, 1))
+  const slab: PartEntry[] = [makeBoxPart(leafW, leafH, leafD, 0, leafY, 0, 1)]
   // Subtle horizontal frieze lines for realism
   for (const ry of [-leafH * 0.24, leafH * 0.05, leafH * 0.32]) {
-    parts.push(makeBoxPart(leafW - 10, 0.9, leafD + 0.3, 0, leafY + ry, 0, 3))
+    slab.push(makeBoxPart(leafW - 10, 0.9, leafD + 0.3, 0, leafY + ry, 0, 3))
   }
-  // Brushed satin lever handle
-  pushLeverHandle(parts, leafW * 0.36, leafY - 6, -1, leafD / 2, 2)
+  // Brushed satin lever handle, away from the hinge
+  pushLeverHandle(slab, leafW * 0.36, leafY - 6, -1, leafD / 2, 2)
+  const leaf = swingLeaf(slab, materials, leafW, 'plan', leafW / 2)
 
-  return finalizeParts(parts, materials)
+  return { ...finalizeParts(parts, materials), leaves: [leaf] }
 }
 
 function buildSlidingWindow(W: number, H: number, D: number): ProceduralOpeningAsset {
