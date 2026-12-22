@@ -43,9 +43,31 @@ jobs:
 
       - run: ${{ matrix.command }}
 
+  # builds the site, visits it once, stops the server and uses it again
+  offline:
+    name: offline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+
+      - run: bunx playwright install --with-deps chromium
+
+      - run: node scripts/offline-e2e.mjs
+
   # the one check to require on main: green only when everything above passed
   ci-ok:
-    needs: [checks]
+    needs: [checks, offline]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
