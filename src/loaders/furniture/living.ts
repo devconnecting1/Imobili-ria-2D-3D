@@ -17,7 +17,7 @@ function throwPillow(finish: FinishName, x: number, z: number, lean: number): Pa
 }
 
 /** A sofa `W` wide and `D` deep, its middle at (cx, cz) */
-function sofaBody(W: number, D: number, seats: number, cx: number, cz: number, arms: [boolean, boolean]): Part[] {
+function sofaBody(W: number, H: number, D: number, seats: number, cx: number, cz: number, arms: [boolean, boolean]): Part[] {
   const hw = W / 2
   const hd = D / 2
   const arm = 17
@@ -35,7 +35,8 @@ function sofaBody(W: number, D: number, seats: number, cx: number, cz: number, a
   for (let i = 0; i < seats; i++) {
     const x = cx - inner / 2 + seat * (i + 0.5)
     parts.push(soft('cushion', seat - 0.6, 15, D - 27, x, 35.4, cz + 11, 5.5))
-    parts.push(soft('cushion', seat - 1.2, 37, 16, x, 61, cz - hd + 23, 7, { x: -0.13 }))
+    // the back cushions are the highest point of the sofa
+    parts.push(soft('cushion', seat - 1.2, H - 44, 16, x, 43 + (H - 44) / 2, cz - hd + 23, 7, { x: -0.13 }))
   }
   return parts
 }
@@ -44,11 +45,12 @@ export function sofa(W: number, H: number, D: number, seats: 2 | 3): Part[] {
   const hw = W / 2
   const hd = D / 2
   return [
-    ...sofaBody(W, D, seats, 0, 0, [true, true]),
+    ...sofaBody(W, H, D, seats, 0, 0, [true, true]),
     throwPillow('terracotta', -hw + 36, -hd + 36, 0.2),
     throwPillow('sage', hw - 36, -hd + 36, -0.2),
-    // the tallest point: a throw folded over the back
-    soft('mustard', 34, 3, 24, hw * 0.28, H - 1.5, -hd + 13, 1.4)
+    // a folded throw resting on the right arm
+    soft('mustard', 18, 3, 30, hw - 9, 61, 6, 1.4),
+    soft('mustard', 2.4, 19, 30, hw - 18.4, 52, 6, 1.1)
   ]
 }
 
@@ -61,7 +63,7 @@ export function cornerSofa(W: number, H: number, D: number): Part[] {
   const cz = -hd + depth / 2
   const rest = D - depth
   return [
-    ...sofaBody(W, depth, 3, 0, cz, [true, false]),
+    ...sofaBody(W, H, depth, 3, 0, cz, [true, false]),
     soft('fabric', 18, 52, D, hw - 9, 34, 0, 7),
     soft('fabric', chaise - 18, 20, rest + 4, hw - 18 - (chaise - 18) / 2, 18, hd - (rest + 4) / 2, 3),
     soft('cushion', chaise - 19, 15, rest + 2, hw - 18 - (chaise - 18) / 2, 35.4, hd - (rest + 2) / 2 - 1, 5.5),
@@ -69,7 +71,8 @@ export function cornerSofa(W: number, H: number, D: number): Part[] {
     cyl('walnut', 2.4, 1.5, 9, hw - 8, 4.5, hd - 8, undefined, 12),
     throwPillow('terracotta', -hw + 36, cz - depth / 2 + 36, 0.2),
     throwPillow('sage', hw - 40, cz - depth / 2 + 36, -0.2),
-    soft('mustard', 34, 3, 24, -hw * 0.2, H - 1.5, -hd + 13, 1.4)
+    soft('mustard', 18, 3, 30, hw - 9, 61, hd - 34, 1.4),
+    soft('mustard', 2.4, 19, 30, hw - 18.4, 52, hd - 34, 1.1)
   ]
 }
 
@@ -77,7 +80,6 @@ export function armchair(W: number, H: number, D: number): Part[] {
   const hw = W / 2
   const hd = D / 2
   const parts: Part[] = []
-  feet(parts, 'walnut', hw - 7, hd - 6, 17)
   parts.push(soft('oak', W - 12, 8, D - 10, 0, 21, 0, 2))
   for (const sx of [-1, 1]) {
     parts.push(soft('walnut', 9, 4, D, sx * (hw - 4.5), 56, 0, 1.8))
