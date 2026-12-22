@@ -5,3 +5,5 @@ coverage/
 *.log
 .env*
 !.env.example
+# written by scripts/build-sw.mjs
+public/sw.js

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 
@@ -8,7 +8,16 @@ const inter = Inter({
   display: 'swap'
 })
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // lets the header and footer keep clear of the phone's edges
+  viewportFit: 'cover',
+  themeColor: '#fafafa'
+}
+
 export const metadata: Metadata = {
+  icons: { icon: '/icons/icon-192.png', apple: '/icons/icon-192.png' },
   title: 'Imobiliária 3D',
   description: 'Interactive 3D floor planner and interior design studio powered by Three.js.',
   openGraph: {

@@ -4,6 +4,18 @@ import path from 'path';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: {
+    // the service worker is built with the same value (scripts/build-sw.mjs)
+    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? '',
+  },
+  async headers() {
+    return [
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
+      },
+    ]
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },
