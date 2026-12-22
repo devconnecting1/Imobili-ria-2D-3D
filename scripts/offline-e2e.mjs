@@ -156,13 +156,19 @@ async function visit(browser, label, contextOptions, phone) {
     await page.setViewportSize(size)
   }
 
+  // one of the project's own pieces can be added: nothing comes from elsewhere
+  const tabs = page.getByTestId(phone ? 'app-footer' : 'app-header')
+  await tabs.getByRole('button', { name: 'Adicionar Itens' }).click()
+  await page.locator('div[aria-hidden="false"] button:has(img[src^="data:"])').first().click()
+  await page.getByText('adicionado com sucesso').waitFor({ timeout: 30_000 })
+  await checkCanvas(page, '#viewer canvas', '3D with a new piece')
+
   // a saved plan stays in the browser and is listed again
   await page.getByTestId('app-header').getByRole('button', { name: 'Salvar Planta' }).click()
   await page.locator('#name').fill('Planta sem internet')
   await page.locator('#name').press('Enter')
   await page.getByText('Planta salva com sucesso!').waitFor()
 
-  const tabs = page.getByTestId(phone ? 'app-footer' : 'app-header')
   await tabs.getByRole('button', { name: 'Projetos' }).click()
   await page.getByText('Planta sem internet').first().waitFor()
   await checkBars(page, 'projects')
