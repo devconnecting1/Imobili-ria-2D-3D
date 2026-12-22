@@ -8,6 +8,7 @@ import {
   type ApartmentTemplate,
   type TemplateCategory
 } from '@/lib/apartment-templates'
+import { useTemplateThumbnails } from './useTemplateThumbnails'
 
 interface PropertyStartSheetProps {
   open: boolean
@@ -32,6 +33,8 @@ export function PropertyStartSheet({
   onStartBlank2D,
   onOpenCatalog
 }: PropertyStartSheetProps) {
+  const pictures = useTemplateThumbnails(open)
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -74,12 +77,13 @@ export function PropertyStartSheet({
                     className="group flex flex-row sm:flex-col items-stretch overflow-hidden rounded-xl border border-border bg-card text-left transition-all hover:border-primary/50 hover:shadow-sm active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <div className="relative w-28 sm:w-full sm:h-36 shrink-0 overflow-hidden bg-white border-r sm:border-r-0 sm:border-b border-border">
-                      <img
-                        src={tpl.image}
-                        alt={tpl.imageAlt}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-contain p-1.5 sm:p-2 transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
+                      {pictures.has(tpl.id) && (
+                        <img
+                          src={pictures.get(tpl.id)}
+                          alt={tpl.imageAlt}
+                          className="h-full w-full object-contain p-1.5 sm:p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      )}
                     </div>
                     <div className="flex flex-1 min-w-0 flex-col justify-between gap-2 p-3 sm:p-3.5">
                       <div>

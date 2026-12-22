@@ -281,8 +281,7 @@ export function defineProperty(spec: PropertySpec): ApartmentTemplate {
     categoryLabel,
     title: spec.title,
     shortTitle: spec.shortTitle,
-    image: `/images/templates/${spec.id}.jpg`,
-    imageAlt: `Planta humanizada: ${spec.title}`,
+    imageAlt: `Maquete 3D: ${spec.title}`,
     totalArea,
     specsSummary: [
       spec.bedrooms === 0 ? 'Studio' : plural(spec.bedrooms, 'quarto', 'quartos'),

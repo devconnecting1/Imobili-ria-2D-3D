@@ -10,8 +10,9 @@ floors from them.
 - An opening is placed by its centre on a wall; swing doors name the hinge side
   and the side they open into.
 - Furniture is placed by its centre and the side its front faces.
-- Card pictures are `public/images/templates/<id>.jpg`, made from the app's own
-  humanized PNG export (the Previews comment on a pull request).
+- Card pictures are not files: the browser draws each plan's 3D model when the
+  list opens (`components/blueprint3d/useTemplateThumbnails.ts`), so a new or
+  changed plan needs no image.
 
 `bun test lib/apartment-templates.test.ts` checks that openings sit on walls,
 nothing overlaps a wall, a door swing or another piece, and the editor finds

@@ -9,6 +9,7 @@ import {
   APARTMENT_TEMPLATES,
   type ApartmentTemplate
 } from '@/lib/apartment-templates'
+import { useTemplateThumbnails } from './useTemplateThumbnails'
 
 interface TemplatesDialogProps {
   open: boolean
@@ -16,14 +17,11 @@ interface TemplatesDialogProps {
   onSelectTemplate: (template: ApartmentTemplate) => void
 }
 
-function TemplatePreviewImage({ src, alt }: { src: string; alt: string }) {
-  const [hasError, setHasError] = useState(false)
-
-  if (hasError) {
+function TemplatePreviewImage({ src, alt }: { src: string | undefined; alt: string }) {
+  if (!src) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
-        <LayoutTemplate className="h-8 w-8 opacity-60" />
-        <span className="text-xs">Prévia da planta indisponível</span>
+      <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+        <LayoutTemplate className="h-8 w-8 animate-pulse opacity-60" />
       </div>
     )
   }
@@ -32,8 +30,6 @@ function TemplatePreviewImage({ src, alt }: { src: string; alt: string }) {
     <img
       src={src}
       alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
       className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
     />
   )
@@ -46,6 +42,7 @@ export function TemplatesDialog({
 }: TemplatesDialogProps) {
   const [exportingKey, setExportingKey] = useState<string | null>(null)
   const [exportLabel, setExportLabel] = useState<string>('')
+  const pictures = useTemplateThumbnails(open)
 
   const handleExportPdf = async (template?: ApartmentTemplate) => {
     if (exportingKey) return
@@ -143,9 +140,8 @@ export function TemplatesDialog({
                     key={tpl.id}
                     className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40"
                   >
-                    {/* Reference floorplan image */}
                     <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-white">
-                      <TemplatePreviewImage src={tpl.image} alt={tpl.imageAlt} />
+                      <TemplatePreviewImage src={pictures.get(tpl.id)} alt={tpl.imageAlt} />
                     </div>
 
                     {/* Details */}

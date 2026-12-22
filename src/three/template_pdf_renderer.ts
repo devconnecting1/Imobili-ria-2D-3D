@@ -877,6 +877,40 @@ export interface GeneratedPdfResult {
  * Generate a Landscape A4 PDF with each property's 2D floorplan, 3D view,
  * room areas and openings schedule.
  */
+/**
+ * Card pictures for the ready-made plans: the same 3D model as the PDF cover, drawn
+ * by the visitor's own browser. Without WebGL the 2D plan is drawn instead.
+ */
+export async function renderTemplateThumbnails(
+  templates: ApartmentTemplate[],
+  onPicture: (id: string, dataUrl: string) => void,
+  width = 640,
+  height = 400
+): Promise<void> {
+  let renderer: THREE.WebGLRenderer | null = null
+  try {
+    renderer = createOffscreen3DRenderer(width, height)
+  } catch (error) {
+    console.warn('[template_pdf_renderer] WebGL unavailable, drawing 2D pictures:', error)
+  }
+
+  try {
+    for (const tpl of templates) {
+      // yield so the sheet paints between plans
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      onPicture(
+        tpl.id,
+        renderer
+          ? renderTemplate3DDataUrl(renderer, tpl, width, height)
+          : renderTemplate2DCanvas(tpl, 1200, 780).toDataURL('image/png')
+      )
+    }
+  } finally {
+    renderer?.dispose()
+    renderer?.forceContextLoss()
+  }
+}
+
 export async function generateTemplatesPdf(
   options: GenerateTemplatesPdfOptions = {}
 ): Promise<GeneratedPdfResult> {

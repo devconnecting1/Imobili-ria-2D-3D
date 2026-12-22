@@ -52,7 +52,6 @@ test('provides three apartments and three houses, furnished, with doors and wind
     assert.ok(doors.length >= 3, `${tpl.id}: ${doors.length} doors`)
     assert.ok(windows.length >= 3, `${tpl.id}: ${windows.length} windows`)
     assert.ok(furniture.length >= 15, `${tpl.id}: ${furniture.length} pieces`)
-    assert.equal(tpl.image, `/images/templates/${tpl.id}.jpg`)
     assert.equal(tpl.roomLabels.length, tpl.rooms.length)
     assert.ok(tpl.specsSummary.length > 0)
   }

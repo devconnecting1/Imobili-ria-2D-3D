@@ -31,7 +31,6 @@ export interface ApartmentTemplate {
   title: string
   /** Short name for narrow controls */
   shortTitle: string
-  image: string
   imageAlt: string
   totalArea: string
   specsSummary: string
