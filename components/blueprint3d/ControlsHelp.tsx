@@ -244,13 +244,6 @@ export function ControlsHelp({ className, viewMode = '3d' }: ControlsHelpProps) 
                   )}
                 </>
               )}
-
-              {/* Footer Tip */}
-              <div className="pt-4 border-t border-border">
-                <p className="text-xs text-muted-foreground text-center">
-                  {viewMode === '2d' ? t('tip2d') : t('tip3d')}
-                </p>
-              </div>
             </div>
           </div>
         </div>

@@ -747,6 +747,22 @@ export function drawFurnitureHumanized2D(
       break
     }
 
+    case 'grill': {
+      ctx.fillStyle = '#9c5540'
+      ctx.fillRect(-hw, -hd, w, d)
+      ctx.fillStyle = '#1f1f22'
+      ctx.fillRect(-hw * 0.72, -hd * 0.55, w * 0.72, d * 0.62)
+      ctx.strokeStyle = '#c8ccd0'
+      ctx.lineWidth = 1
+      for (const gx of [-0.42, -0.14, 0.14, 0.42]) {
+        ctx.beginPath()
+        ctx.moveTo(hw * gx, -hd * 0.55)
+        ctx.lineTo(hw * gx, hd * 0.07)
+        ctx.stroke()
+      }
+      break
+    }
+
     case 'plant': {
       // Soft botanical shadow
       ctx.save()

@@ -212,6 +212,17 @@ export function drawFurnitureSymbol2D(
       drawRect(-hw, -hd, w, d, fillLight, stroke)
       drawRect(-hw * 0.76, -hd * 0.62, w * 0.76, d * 0.68, fillSoft, strokeMuted)
       break
+    case 'grill':
+      drawRect(-hw, -hd, w, d, fillSoft, stroke)
+      drawRect(-hw * 0.72, -hd * 0.55, w * 0.72, d * 0.62, fillLight, stroke)
+      for (const gx of [-0.42, -0.14, 0.14, 0.42]) {
+        ctx.beginPath()
+        ctx.moveTo(hw * gx, -hd * 0.55)
+        ctx.lineTo(hw * gx, hd * 0.07)
+        ctx.strokeStyle = strokeMuted
+        ctx.stroke()
+      }
+      break
     case 'plant':
       ctx.beginPath()
       ctx.arc(0, 0, Math.min(hw, hd) * 0.92, 0, Math.PI * 2)

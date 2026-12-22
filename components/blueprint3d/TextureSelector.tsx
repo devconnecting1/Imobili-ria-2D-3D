@@ -2,13 +2,10 @@
 
 import { useMemo, useState } from 'react'
 import Image from 'next/image'
-import { Check, Lightbulb, Sparkles, X, Layers } from 'lucide-react'
+import { Check, X, Layers } from 'lucide-react'
 import { WALL_TEXTURES } from '@blueprint3d/constants'
 import {
   ARCHITECTURAL_FLOOR_TEXTURES,
-  FLOOR_ZONE_LABELS_PT,
-  getZoneFloorRecommendationPt,
-  isFloorRecommendedForZone,
   sortFloorsForZone,
   type FloorCategory,
   type FloorTextureOption
@@ -68,9 +65,6 @@ export function TextureSelector({
   }, [previewFloor, currentTextureUrl, filteredFloors])
 
   if (!type) return null
-
-  const zoneDisplay = roomLabel?.trim() || FLOOR_ZONE_LABELS_PT[roomZone]
-  const zoneTip = getZoneFloorRecommendationPt(roomZone)
 
   if (type === 'wall') {
     return (
@@ -134,9 +128,9 @@ export function TextureSelector({
       <div className="flex items-start justify-between gap-2 pb-2 shrink-0">
         <div className="min-w-0">
           <h3 className="font-semibold text-sm text-foreground leading-tight">{t('adjustFloor')}</h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
-            {t('recommendedFor')}: <span className="font-medium text-foreground">{zoneDisplay}</span>
-          </p>
+          {roomLabel?.trim() && (
+            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{roomLabel.trim()}</p>
+          )}
         </div>
         {onClose && (
           <Button
@@ -173,17 +167,10 @@ export function TextureSelector({
 
       {/* Scrollable Texture Catalog */}
       <div className="flex-1 overflow-y-auto pr-0.5 min-h-0 space-y-2.5">
-        {/* Contextual recommendation callout */}
-        <div className="rounded-lg border border-border bg-muted/60 px-2.5 py-2 flex items-start gap-2">
-          <Lightbulb className="h-3.5 w-3.5 text-foreground shrink-0 mt-0.5" />
-          <p className="text-[11px] leading-snug text-foreground/85">{zoneTip}</p>
-        </div>
-
         {/* Grid of seamless floor finishes */}
         <div className={cn('grid gap-2', isMobile ? 'grid-cols-3' : 'grid-cols-2')}>
           {filteredFloors.map((floor) => {
             const isSelected = currentTextureUrl === floor.url
-            const isRecommended = isFloorRecommendedForZone(floor, roomZone)
             const floorName = t(`floors.${floor.i18nKey}`)
 
             return (
@@ -200,9 +187,7 @@ export function TextureSelector({
                   'group flex flex-col overflow-hidden rounded-lg border-2 text-left transition-all bg-card active:scale-[0.98]',
                   isSelected
                     ? 'border-primary ring-2 ring-primary/20'
-                    : isRecommended
-                      ? 'border-foreground/30 hover:border-primary'
-                      : 'border-border hover:border-primary/60'
+                    : 'border-border hover:border-primary/60'
                 )}
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
@@ -221,23 +206,11 @@ export function TextureSelector({
                       <Check className="h-3 w-3" />
                     </span>
                   )}
-                  {!isSelected && isRecommended && (
-                    <span
-                      className="absolute top-1.5 left-1.5 h-5 w-5 rounded-full bg-foreground text-background flex items-center justify-center shadow"
-                      title={t('recommendedBadge')}
-                      aria-hidden="true"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                    </span>
-                  )}
                 </div>
 
-                <div className="p-1.5 flex-1 flex flex-col justify-between gap-0.5">
+                <div className="p-1.5">
                   <span className="text-[11px] font-medium leading-tight text-foreground line-clamp-2">
                     {floorName}
-                  </span>
-                  <span className="text-[10px] leading-tight text-muted-foreground truncate">
-                    {isRecommended ? t('recommendedBadge') : floor.badgePt}
                   </span>
                 </div>
               </button>
@@ -246,42 +219,26 @@ export function TextureSelector({
         </div>
       </div>
 
-      {/* Selected floor detail & Apply to all rooms action */}
-      {activeFloor && (
-        <div className="pt-2.5 mt-2 border-t border-border shrink-0 space-y-2">
-          <div className="min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-foreground truncate">
-                {t(`floors.${activeFloor.i18nKey}`)}
-              </span>
-              <span className="text-[10px] font-medium text-muted-foreground shrink-0">
-                {activeFloor.badgePt}
-              </span>
-            </div>
-            <p className="text-[10px] text-muted-foreground leading-snug mt-0.5 line-clamp-2">
-              {activeFloor.recommendationPt}
-            </p>
-          </div>
-
-          {onApplyToAllRooms && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full h-8 text-[11px] font-medium"
-              onClick={() =>
-                onApplyToAllRooms(
-                  activeFloor.url,
-                  activeFloor.stretch,
-                  activeFloor.scale,
-                  t(`floors.${activeFloor.i18nKey}`)
-                )
-              }
-            >
-              <Layers className="h-3.5 w-3.5 mr-1.5 shrink-0" />
-              {t('applyAllRooms')}
-            </Button>
-          )}
+      {/* Apply to all rooms */}
+      {activeFloor && onApplyToAllRooms && (
+        <div className="pt-2.5 mt-2 border-t border-border shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full h-8 text-[11px] font-medium"
+            onClick={() =>
+              onApplyToAllRooms(
+                activeFloor.url,
+                activeFloor.stretch,
+                activeFloor.scale,
+                t(`floors.${activeFloor.i18nKey}`)
+              )
+            }
+          >
+            <Layers className="h-3.5 w-3.5 mr-1.5 shrink-0" />
+            {t('applyAllRooms')}
+          </Button>
         </div>
       )}
     </div>

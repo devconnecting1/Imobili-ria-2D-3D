@@ -48,9 +48,6 @@
     "textureSelector": {
       "adjustFloor": "Ajustar Piso",
       "adjustWall": "Ajustar Parede",
-      "recommendedFor": "Recomendado para",
-      "recommendedBadge": "Recomendado",
-      "tipLabel": "Recomendação",
       "applyAllRooms": "Aplicar em todos os ambientes",
       "appliedToast": "Piso \"{name}\" aplicado neste ambiente",
       "appliedAllToast": "Piso \"{name}\" aplicado em todos os ambientes",
@@ -105,9 +102,7 @@
       "rightClickDrag": "Botão Direito + Arrastar",
       "rightClickDragDesc": "Desloque a visualização da câmera (pan)",
       "clickObject": "Clique no Objeto ou Piso",
-      "clickObjectDesc": "Selecione móveis para ajustar ou clique no piso/parede para trocar o acabamento",
-      "tip2d": "Dica: Clique em \"Concluir\" quando terminar para ver o projeto em 3D",
-      "tip3d": "Dica: Alterne entre 2D e 3D usando o seletor na parte superior"
+      "clickObjectDesc": "Selecione móveis para ajustar ou clique no piso/parede para trocar o acabamento"
     },
     "touchHelp": {
       "title": "Controles por Toque",

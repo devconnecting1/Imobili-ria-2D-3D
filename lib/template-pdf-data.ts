@@ -35,27 +35,6 @@ export interface TemplateTechnicalSummary {
   /** True if the template includes wide glazed frontage / panoramic glazing */
   hasPanoramicGlazing: boolean
   openingsSchedule: OpeningScheduleRow[]
-  openingRationale: string[]
-}
-
-export interface OpeningGuideEntry {
-  title: string
-  dimensions: string
-  appliedIn: string
-  whyItMakesSense: string
-}
-
-export interface ComparativeMatrixRow {
-  id: string
-  categoryLabel: string
-  title: string
-  totalArea: string
-  dimsLabel: string
-  roomsCount: number
-  doorsCount: number
-  windowsCount: number
-  idealFor: string
-  highlight: string
 }
 
 function fmtPt(num: number, decimals = 2): string {
@@ -169,8 +148,6 @@ export function summarizeTemplateOpenings(
     openingIdsPresent.has('sliding-glass-door-4p') ||
     openingIdsPresent.has('balcony-glazing')
 
-  const openingRationale = buildTemplateDesignNotes(template, openingIdsPresent, glazingLinearCm / 100)
-
   return {
     templateId: template.id,
     realWidthM,
@@ -184,125 +161,6 @@ export function summarizeTemplateOpenings(
     glazingLinearM: Number((glazingLinearCm / 100).toFixed(2)),
     hasSpaceSavingDoors,
     hasPanoramicGlazing,
-    openingsSchedule,
-    openingRationale
+    openingsSchedule
   }
-}
-
-function buildTemplateDesignNotes(
-  template: ApartmentTemplate,
-  openingIds: Set<ProceduralOpeningId>,
-  glazingLinearM: number
-): string[] {
-  const notes: string[] = []
-
-  if (openingIds.has('storefront-entry')) {
-    notes.push(
-      `Fachada comercial com porta dupla central e vitrines laterais (${fmtPt(glazingLinearM, 1)} m lineares envidraçados) para máxima exposição de marca.`
-    )
-  }
-  if (openingIds.has('sliding-glass-door-4p')) {
-    notes.push(
-      'Esquadria panorâmica de 4 folhas na área gourmet amplia a integração visual e a ventilação cruzada.'
-    )
-  }
-  if (openingIds.has('balcony-glazing')) {
-    notes.push(
-      'Envidraçamento panorâmico de varanda protege contra vento/chuva mantendo iluminação natural abundante.'
-    )
-  }
-  if (openingIds.has('interior-sliding-door')) {
-    notes.push(
-      'Portas de correr internas eliminam o arco de giro e liberam área útil em ambientes compactos e de serviço.'
-    )
-  }
-  if (openingIds.has('glass-partition')) {
-    notes.push(
-      'Divisória interna em vidro preserva privacidade acústica sem bloquear a luz natural da recepção.'
-    )
-  }
-  if (openingIds.has('awning-window')) {
-    notes.push(
-      'Janelas maxim-ar jateadas garantem ventilação permanente e privacidade em banheiros e áreas úmidas.'
-    )
-  }
-  if (openingIds.has('wood-entry-door')) {
-    notes.push(
-      'Porta de entrada em madeira maciça reforça conforto acústico, segurança e acabamento acolhedor.'
-    )
-  }
-
-  // Keep concise top 3 unique notes for crisp PDF typography
-  return notes.slice(0, 3)
-}
-
-export function buildComparativeMatrix(
-  templates: ApartmentTemplate[]
-): ComparativeMatrixRow[] {
-  const highlights: Record<string, string> = {
-    'residencia-suite-78': 'Alas separadas + 2 BWCs alinhados + mobiliário completo'
-  }
-
-  return templates.map((tpl) => {
-    const summary = summarizeTemplateOpenings(tpl)
-    return {
-      id: tpl.id,
-      categoryLabel: tpl.categoryLabel,
-      title: tpl.title,
-      totalArea: tpl.totalArea,
-      dimsLabel: summary.dimsLabel,
-      roomsCount: summary.roomCount,
-      doorsCount: summary.totalDoors,
-      windowsCount: summary.totalWindows,
-      idealFor: tpl.idealFor,
-      highlight: highlights[tpl.id] ?? tpl.subtitle
-    }
-  })
-}
-
-export function buildOpeningGuideEntries(): OpeningGuideEntry[] {
-  return [
-    {
-      title: 'Fachada Comercial (Porta Dupla + Vitrines)',
-      dimensions: '4,20 x 2,20 m',
-      appliedIn: 'Loja / Sala Comercial',
-      whyItMakesSense:
-        'Concentra entrada acessível de duas folhas e exposição de vitrine em um único módulo estrutural contínuo.'
-    },
-    {
-      title: 'Esquadria Panorâmica de Correr (4 Folhas)',
-      dimensions: '4,80 x 2,15 m',
-      appliedIn: 'Casa Térrea (Área Gourmet)',
-      whyItMakesSense:
-        'Substitui portas estreitas por abertura panorâmica que conecta área externa, sala e iluminação cruzada.'
-    },
-    {
-      title: 'Envidraçamento Panorâmico de Varanda',
-      dimensions: '4,20 x 1,45 m',
-      appliedIn: 'Apartamento 2 Quartos',
-      whyItMakesSense:
-        'Aumenta conforto térmico e acústico sem perder a vista nem escurecer a sala de estar.'
-    },
-    {
-      title: 'Porta de Correr de Vidro (2 Folhas)',
-      dimensions: '1,40 a 2,20 x 2,12 m',
-      appliedIn: 'Casa 3Q e Apartamento',
-      whyItMakesSense:
-        'Integra sala, varanda e área gourmet sem ocupar espaço de giro para sofás ou mesa.'
-    },
-    {
-      title: 'Porta de Correr Interna',
-      dimensions: '0,76 a 0,92 x 2,10 m',
-      appliedIn: 'Apartamento, Comércio, Kitnet e Casa',
-      whyItMakesSense:
-        'Libera até 0,6 m² por ambiente em banheiros, lavanderias e copas compactas.'
-    },
-    {
-      title: 'Janela Maxim-Ar Jateada',
-      dimensions: '0,65 a 0,85 m',
-      appliedIn: 'Todos os templates (BWCs / Serviço)',
-      whyItMakesSense:
-        'Permite ventilação contínua mesmo sob chuva leve e preserva total privacidade visual.'
-    }
-  ]
 }

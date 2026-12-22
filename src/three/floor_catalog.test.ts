@@ -5,7 +5,6 @@ import path from 'node:path'
 import {
   ARCHITECTURAL_FLOOR_TEXTURES,
   findFloorTextureByUrl,
-  getZoneFloorRecommendationPt,
   isFloorRecommendedForZone,
   sortFloorsForZone
 } from './floor_catalog'
@@ -41,7 +40,7 @@ test('pt-BR, en, zh, and tw messages contain every floor catalog i18nKey', () =>
   }
 })
 
-test('zone recommendation sorting prioritizes wet/dry/outdoor finishes correctly', () => {
+test('zone sorting prioritizes wet/dry/outdoor finishes correctly', () => {
   const kitchenSorted = sortFloorsForZone('kitchen')
   assert.ok(isFloorRecommendedForZone(kitchenSorted[0], 'kitchen'))
   assert.equal(kitchenSorted[0].wetAreaSafe, true)
@@ -61,7 +60,4 @@ test('zone recommendation sorting prioritizes wet/dry/outdoor finishes correctly
   assert.ok(isFloorRecommendedForZone(granilite, 'kitchen'))
   assert.ok(isFloorRecommendedForZone(granilite, 'bathroom'))
   assert.equal(granilite.wetAreaSafe, true)
-  assert.ok(getZoneFloorRecommendationPt('bathroom').includes('umidade'))
-  assert.ok(getZoneFloorRecommendationPt('bathroom').includes('granilite claro'))
-  assert.ok(getZoneFloorRecommendationPt('balcony').includes('deck ipê'))
 })

@@ -8,6 +8,7 @@ import {
   type ApartmentTemplate,
   type TemplateCategory
 } from '@/lib/apartment-templates'
+import { useTemplateThumbnails } from './useTemplateThumbnails'
 
 interface PropertyStartSheetProps {
   open: boolean
@@ -32,6 +33,8 @@ export function PropertyStartSheet({
   onStartBlank2D,
   onOpenCatalog
 }: PropertyStartSheetProps) {
+  const pictures = useTemplateThumbnails(open)
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -41,10 +44,10 @@ export function PropertyStartSheet({
           <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6 sm:py-4 shrink-0">
             <div className="min-w-0 flex-1">
               <DialogPrimitive.Title className="text-base sm:text-xl font-semibold text-foreground leading-tight">
-                Monte a planta do seu imóvel
+                Escolha a planta
               </DialogPrimitive.Title>
               <DialogPrimitive.Description className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Escolha um imóvel real pronto para personalizar ou desenhe as paredes do zero.
+                Use um modelo pronto ou desenhe do zero.
               </DialogPrimitive.Description>
             </div>
             <DialogPrimitive.Close
@@ -74,12 +77,13 @@ export function PropertyStartSheet({
                     className="group flex flex-row sm:flex-col items-stretch overflow-hidden rounded-xl border border-border bg-card text-left transition-all hover:border-primary/50 hover:shadow-sm active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-ring"
                   >
                     <div className="relative w-28 sm:w-full sm:h-36 shrink-0 overflow-hidden bg-white border-r sm:border-r-0 sm:border-b border-border">
-                      <img
-                        src={tpl.image}
-                        alt={tpl.imageAlt}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-contain p-1.5 sm:p-2 transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
+                      {pictures.has(tpl.id) && (
+                        <img
+                          src={pictures.get(tpl.id)}
+                          alt={tpl.imageAlt}
+                          className="h-full w-full object-contain p-1.5 sm:p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      )}
                     </div>
                     <div className="flex flex-1 min-w-0 flex-col justify-between gap-2 p-3 sm:p-3.5">
                       <div>
@@ -93,7 +97,7 @@ export function PropertyStartSheet({
                           {tpl.title}
                         </h3>
                         <p className="mt-0.5 text-[11px] sm:text-xs text-muted-foreground line-clamp-2 leading-snug">
-                          Ideal para: {tpl.idealFor}
+                          {tpl.specsSummary}
                         </p>
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:translate-x-0.5 transition-transform">
@@ -116,7 +120,7 @@ export function PropertyStartSheet({
               onClick={onOpenCatalog}
               className="h-9 justify-center text-xs text-muted-foreground hover:text-foreground"
             >
-              Ver áreas e recomendações completas
+              Ver ambientes e PDF
             </Button>
             <Button
               type="button"

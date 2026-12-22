@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  buildHumanizedRecommendations,
   classifyRoomZone,
   findRoomLabel,
   formatAreaM2Pt,
@@ -9,7 +8,6 @@ import {
   polygonAreaM2,
   resolveFloorMaterial
 } from './humanized_style'
-import { APARTMENT_TEMPLATES } from '../../lib/apartment-templates'
 
 test('classifyRoomZone resolves Brazilian real estate room labels accurately', () => {
   assert.equal(classifyRoomZone('Suíte'), 'bedroom')
@@ -60,57 +58,4 @@ test('isPointInPolygon and findRoomLabel locate labels inside room polygons', ()
     { name: 'Cozinha', x: 600, y: 150 }
   ])
   assert.equal(match?.name, 'Sala')
-})
-
-test('buildHumanizedRecommendations guides empty plan and enriches furnished real estate template', () => {
-  const emptyRecs = buildHumanizedRecommendations({
-    rooms: [],
-    doorCount: 0,
-    windowCount: 0,
-    furnitureCount: 0,
-    showSunlight: true,
-    showDimensions: false
-  })
-  assert.equal(emptyRecs.length, 1)
-  assert.equal(emptyRecs[0].action, 'open-templates')
-
-  const tpl = APARTMENT_TEMPLATES[0]
-  const furnishedRecs = buildHumanizedRecommendations({
-    rooms: [
-      {
-        corners: [
-          { x: 0, y: 0 },
-          { x: 400, y: 0 },
-          { x: 400, y: 400 },
-          { x: 0, y: 400 }
-        ],
-        areaM2: 23.76,
-        label: 'Sala',
-        furnitureSymbols: ['sofa', 'rug', 'plant', 'armchair', 'table', 'console'],
-        hasWindow: true
-      },
-      {
-        corners: [
-          { x: 0, y: 400 },
-          { x: 400, y: 400 },
-          { x: 400, y: 700 },
-          { x: 0, y: 700 }
-        ],
-        areaM2: 14.96,
-        label: 'Cozinha/Copa',
-        furnitureSymbols: ['stove', 'kitchen-sink', 'fridge', 'table', 'chair'],
-        hasWindow: true
-      }
-    ],
-    doorCount: 9,
-    windowCount: 8,
-    furnitureCount: 34,
-    showSunlight: true,
-    showDimensions: false,
-    templateRecommendations: tpl.recommendations
-  })
-  assert.ok(furnishedRecs.length >= 3)
-  assert.ok(furnishedRecs.some((r) => r.category === 'material'))
-  assert.ok(furnishedRecs.some((r) => r.category === 'lighting'))
-  assert.ok(furnishedRecs.some((r) => r.category === 'template'))
 })

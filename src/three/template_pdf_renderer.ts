@@ -5,8 +5,6 @@ import {
   type ApartmentTemplate
 } from '../../lib/apartment-templates'
 import {
-  buildComparativeMatrix,
-  buildOpeningGuideEntries,
   summarizeTemplateOpenings,
   type TemplateTechnicalSummary
 } from '../../lib/template-pdf-data'
@@ -671,7 +669,7 @@ function drawPageFooter(doc: jsPDF, pageNum: number, totalPages: number, rightLa
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(7.2)
   doc.setTextColor(...BLACK)
-  doc.text('Imobiliária 3D  |  Catálogo Técnico de Plantas 2D / 3D', MARGIN, y)
+  doc.text('Imobiliária 3D  |  Plantas 2D / 3D', MARGIN, y)
 
   doc.setFont('helvetica', 'bold')
   doc.text(rightLabel ?? `Página ${pageNum} de ${totalPages}`, PDF_W - MARGIN, y, {
@@ -688,149 +686,47 @@ function drawCoverPage(
 ) {
   ensureWhitePage(doc)
 
-  // Plain editorial header (black text on white background)
   const today = new Date().toLocaleDateString('pt-BR')
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.5)
-  doc.setTextColor(...BLACK)
-  doc.text('DOSSIÊ ARQUITETÔNICO  |  2D, 3D E RECOMENDAÇÕES', MARGIN, 14)
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7.5)
-  doc.text(`Gerado em ${today}`, PDF_W - MARGIN, 14, { align: 'right' })
-
-  doc.setFont('helvetica', 'bold')
   doc.setFontSize(21)
-  doc.text('Catálogo Técnico de Plantas', MARGIN, 23)
+  doc.setTextColor(...BLACK)
+  doc.text('Catálogo de Plantas', MARGIN, 23)
 
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9.5)
-  doc.text(
-    'Modelo pronto e mobiliado com esquadrias especificadas, áreas reais e recomendações de layout.',
-    MARGIN,
-    29
-  )
+  doc.setFontSize(7.5)
+  doc.text(`Gerado em ${today}`, PDF_W - MARGIN, 23, { align: 'right' })
 
-  drawRule(doc, MARGIN, PDF_W - MARGIN, 33, 0.45)
+  drawRule(doc, MARGIN, PDF_W - MARGIN, 29, 0.45)
 
-  // 4-column plain image + text strip (no cards, no borders, no fills)
-  const gridY = 39
+  // 3-column image + text grid (no cards, no borders, no fills)
+  const gridY = 36
   const gap = 6
-  const itemW = (CONTENT_W - gap * 3) / 4
+  const columns = 3
+  const itemW = (CONTENT_W - gap * (columns - 1)) / columns
   const imgH = itemW * (780 / 1200)
+  const rowH = imgH + 18
 
-  templates.slice(0, 4).forEach((tpl, idx) => {
-    const x = MARGIN + idx * (itemW + gap)
+  templates.forEach((tpl, idx) => {
+    const x = MARGIN + (idx % columns) * (itemW + gap)
+    const y = gridY + Math.floor(idx / columns) * rowH
     const sum = summaries.get(tpl.id)!
     const img3d = previews3D.get(tpl.id)
 
     if (img3d) {
-      doc.addImage(img3d, 'JPEG', x, gridY, itemW, imgH)
+      doc.addImage(img3d, 'JPEG', x, y, itemW, imgH)
     }
 
-    const ty = gridY + imgH + 5.2
+    const ty = y + imgH + 4.6
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.8)
+    doc.setFontSize(8.8)
     doc.setTextColor(...BLACK)
-    doc.text(tpl.categoryLabel.toUpperCase(), x, ty)
-
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(9.2)
-    doc.text(tpl.title, x, ty + 4.8, { maxWidth: itemW })
+    doc.text(tpl.title, x, ty, { maxWidth: itemW })
 
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.5)
-    doc.text(`${tpl.totalArea}  |  ${sum.dimsLabel}`, x, ty + 9.4)
-    doc.text(`${sum.totalDoors} portas  |  ${sum.totalWindows} janelas`, x, ty + 13.4)
+    doc.setFontSize(7.4)
+    doc.text(`${tpl.totalArea}  |  ${sum.dimsLabel}`, x, ty + 4.4)
+    doc.text(tpl.specsSummary, x, ty + 8.4)
   })
-
-  // Plain Comparative Summary Table (zero fills, only horizontal rules)
-  const tableY = 112
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(10.5)
-  doc.setTextColor(...BLACK)
-  doc.text('Quadro Comparativo dos Templates', MARGIN, tableY)
-
-  const matrix = buildComparativeMatrix(templates)
-  const cols = [
-    { label: 'Template', w: 52, align: 'left' as const },
-    { label: 'Área', w: 20, align: 'right' as const },
-    { label: 'Dim. Ext.', w: 28, align: 'center' as const },
-    { label: 'Amb.', w: 13, align: 'center' as const },
-    { label: 'Portas', w: 15, align: 'center' as const },
-    { label: 'Janelas', w: 15, align: 'center' as const },
-    { label: 'Perfil Ideal / Destaque', w: CONTENT_W - 143, align: 'left' as const }
-  ]
-
-  let tx = MARGIN
-  const headerY = tableY + 6.5
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.5)
-  doc.setTextColor(...BLACK)
-  for (const col of cols) {
-    const px = col.align === 'right' ? tx + col.w - 1.5 : col.align === 'center' ? tx + col.w / 2 : tx
-    doc.text(col.label, px, headerY, { align: col.align })
-    tx += col.w
-  }
-  drawRule(doc, MARGIN, PDF_W - MARGIN, headerY + 2, 0.4)
-
-  const rowH = 13.5
-  matrix.forEach((row, rIdx) => {
-    const ry = headerY + 2 + rIdx * rowH
-
-    let cx = MARGIN
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8.1)
-    doc.setTextColor(...BLACK)
-    doc.text(row.title, cx, ry + 5.5)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7)
-    doc.text(row.categoryLabel, cx, ry + 9.5)
-    cx += cols[0].w
-
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
-    doc.text(row.totalArea, cx + cols[1].w - 1.5, ry + 7.2, { align: 'right' })
-    cx += cols[1].w
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.6)
-    doc.text(row.dimsLabel, cx + cols[2].w / 2, ry + 7.2, { align: 'center' })
-    cx += cols[2].w
-
-    doc.text(String(row.roomsCount), cx + cols[3].w / 2, ry + 7.2, { align: 'center' })
-    cx += cols[3].w
-    doc.text(String(row.doorsCount), cx + cols[4].w / 2, ry + 7.2, { align: 'center' })
-    cx += cols[4].w
-    doc.text(String(row.windowsCount), cx + cols[5].w / 2, ry + 7.2, { align: 'center' })
-    cx += cols[5].w
-
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.6)
-    doc.text(row.highlight, cx, ry + 5.2, { maxWidth: cols[6].w })
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(6.9)
-    doc.text(doc.splitTextToSize(row.idealFor, cols[6].w).slice(0, 2), cx, ry + 9.2)
-
-    drawRule(doc, MARGIN, PDF_W - MARGIN, ry + rowH, 0.15)
-  })
-
-  // Plain editorial reading note (no tinted box)
-  const noteY = 185
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.8)
-  doc.setTextColor(...BLACK)
-  doc.text('Como usar este catálogo:', MARGIN, noteY)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7.6)
-  doc.text(
-    doc.splitTextToSize(
-      'As páginas 2 a 5 trazem a planta baixa 2D cotada e a maquete 3D de cada template, junto às áreas, esquadrias e recomendações. A página 6 resume a escolha ideal por perfil e a justificativa técnica das aberturas.',
-      CONTENT_W - 36
-    ),
-    MARGIN + 36,
-    noteY
-  )
 
   drawPageFooter(doc, 1, totalPages, `Página 1 de ${totalPages}`)
 }
@@ -859,7 +755,7 @@ function drawTemplateSheetPage(
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
-  doc.text(template.subtitle, MARGIN, 25)
+  doc.text(template.specsSummary, MARGIN, 25)
 
   // Right-aligned plain text metrics (no boxes)
   const dimsRight = PDF_W - MARGIN
@@ -898,14 +794,13 @@ function drawTemplateSheetPage(
   doc.text('PERSPECTIVA 3D (MAQUETE REAL)', rightX, labelY)
   doc.addImage(img3D, 'JPEG', rightX, imgY, imgW, imgH)
 
-  // Bottom 3 borderless typographic columns (zero cards, zero fills, zero colored dots)
+  // Bottom 2 borderless typographic columns (zero cards, zero fills, zero colored dots)
   const colY = 128.5
   const bottomRuleY = 184.5
   const totalTextY = 189
   const colGap = 7
-  const col1W = 68
-  const col2W = 94
-  const col3W = CONTENT_W - col1W - col2W - colGap * 2
+  const col1W = 100
+  const col2W = CONTENT_W - col1W - colGap
 
   // Column 1: Room Areas
   drawSectionHeading(doc, MARGIN, colY, col1W, `Áreas dos ambientes (${template.rooms.length})`)
@@ -960,199 +855,11 @@ function drawTemplateSheetPage(
     doc.text(`Área envidraçada linear: ${fmtPt(summary.glazingLinearM, 1)} m`, col2X, totalTextY)
   }
 
-  // Column 3: Recommendations & Project Rationale (plain text)
-  const col3X = col2X + col2W + colGap
-  drawSectionHeading(doc, col3X, colY, col3W, 'Recomendações e projeto')
-
-  let ny = colY + 6.5
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.1)
-  doc.setTextColor(...BLACK)
-  doc.text('Ideal para:', col3X, ny)
-  ny += 3.5
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7)
-  const idealLines = doc.splitTextToSize(template.idealFor, col3W)
-  doc.text(idealLines, col3X, ny)
-  ny += idealLines.length * 3.2 + 3.2
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.1)
-  doc.text('Pontos fortes e recomendações:', col3X, ny)
-  ny += 3.6
-
-  const combinedNotes = [
-    ...template.recommendations,
-    ...summary.openingRationale.slice(0, 1)
-  ].slice(0, 4)
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(6.8)
-  for (const note of combinedNotes) {
-    if (ny > 191) break
-    const wrapped = doc.splitTextToSize(`- ${note}`, col3W)
-    doc.text(wrapped, col3X, ny)
-    ny += wrapped.length * 3.05 + 1.8
-  }
-
   drawPageFooter(doc, pageNum, totalPages, `Prancha 0${sheetNumber}  |  Página ${pageNum} de ${totalPages}`)
 }
 
-function drawRecommendationsPage(
-  doc: jsPDF,
-  templates: ApartmentTemplate[],
-  pageNum: number,
-  totalPages: number
-) {
-  ensureWhitePage(doc)
-
-  // Plain editorial header (zero dark bands)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.2)
-  doc.setTextColor(...BLACK)
-  doc.text('GUIA CONSULTIVO  |  JUSTIFICATIVA TÉCNICA', MARGIN, 12.5)
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(17)
-  doc.text('Recomendações de Uso e Escolha das Esquadrias', MARGIN, 20)
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8.5)
-  doc.text(
-    'Como orientar o cliente na escolha da planta ideal e o porquê de cada porta, janela e fachada.',
-    MARGIN,
-    25
-  )
-
-  drawRule(doc, MARGIN, PDF_W - MARGIN, 29, 0.45)
-
-  // Section 1: 4 borderless text columns (no cards, no borders, no fills)
-  const sec1Y = 36
-  const gap = 6
-  const colW = (CONTENT_W - gap * 3) / 4
-
-  templates.slice(0, 4).forEach((tpl, idx) => {
-    const x = MARGIN + idx * (colW + gap)
-    drawSectionHeading(doc, x, sec1Y, colW, `${tpl.categoryLabel} (${tpl.totalArea})`)
-
-    let ty = sec1Y + 6.5
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.9)
-    doc.setTextColor(...BLACK)
-    doc.text('Quando recomendar:', x, ty)
-    ty += 3.4
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(6.9)
-    const idealLines = doc.splitTextToSize(tpl.idealFor, colW).slice(0, 4)
-    doc.text(idealLines, x, ty)
-    ty += idealLines.length * 3.15 + 3.0
-
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.9)
-    doc.text('Principal dica:', x, ty)
-    ty += 3.4
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(6.9)
-    const recLines = doc.splitTextToSize(tpl.recommendations[0] ?? tpl.subtitle, colW).slice(0, 5)
-    doc.text(recLines, x, ty)
-  })
-
-  // Section 2: Plain Opening Rationale Table (only horizontal black rules)
-  const guideY = 82
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(10.5)
-  doc.setTextColor(...BLACK)
-  doc.text('Por que estas portas e janelas foram escolhidas', MARGIN, guideY)
-
-  const guide = buildOpeningGuideEntries()
-  const gCols = [
-    { label: 'Esquadria / Abertura', w: 66 },
-    { label: 'Medida Típica', w: 34 },
-    { label: 'Aplicada em', w: 50 },
-    { label: 'Justificativa Arquitetônica', w: CONTENT_W - 150 }
-  ]
-
-  const gHeadY = guideY + 6.2
-  let gx = MARGIN
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.5)
-  doc.setTextColor(...BLACK)
-  for (const col of gCols) {
-    doc.text(col.label, gx, gHeadY)
-    gx += col.w
-  }
-  drawRule(doc, MARGIN, PDF_W - MARGIN, gHeadY + 2, 0.4)
-
-  const gRowH = 12.6
-  guide.forEach((entry, rIdx) => {
-    const ry = gHeadY + 2 + rIdx * gRowH
-
-    let cx = MARGIN
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.6)
-    doc.setTextColor(...BLACK)
-    doc.text(doc.splitTextToSize(entry.title, gCols[0].w - 4), cx, ry + 5.1)
-    cx += gCols[0].w
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.3)
-    doc.text(entry.dimensions, cx, ry + 5.1)
-    cx += gCols[1].w
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.2)
-    doc.text(doc.splitTextToSize(entry.appliedIn, gCols[2].w - 4), cx, ry + 5.1)
-    cx += gCols[2].w
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.2)
-    doc.text(doc.splitTextToSize(entry.whyItMakesSense, gCols[3].w), cx, ry + 5.1)
-
-    drawRule(doc, MARGIN, PDF_W - MARGIN, ry + gRowH, 0.15)
-  })
-
-  // Section 3: Plain 3-column Next Steps text (no dark banner, no circles)
-  const nextY = 175
-  drawSectionHeading(doc, MARGIN, nextY, CONTENT_W, 'Próximos passos no editor 2D e 3D')
-
-  const steps = [
-    {
-      num: '1.',
-      title: 'Ajuste no 2D',
-      body: 'Abra o template e personalize medidas de paredes, portas e janelas.'
-    },
-    {
-      num: '2.',
-      title: 'Refine o layout no 3D',
-      body: 'Mova ou adicione móveis e acabamentos para apresentar a proposta final.'
-    },
-    {
-      num: '3.',
-      title: 'Compartilhe o projeto',
-      body: 'Exporte o PDF técnico com planta 2D cotada, vista 3D e recomendações.'
-    }
-  ]
-  const stepGap = 8
-  const stepW = (CONTENT_W - stepGap * 2) / 3
-  steps.forEach((step, idx) => {
-    const sx = MARGIN + idx * (stepW + stepGap)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.8)
-    doc.setTextColor(...BLACK)
-    doc.text(`${step.num} ${step.title}`, sx, nextY + 6.8)
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.0)
-    doc.text(doc.splitTextToSize(step.body, stepW), sx, nextY + 10.6)
-  })
-
-  drawPageFooter(doc, pageNum, totalPages, `Página ${pageNum} de ${totalPages}`)
-}
-
 export interface GenerateTemplatesPdfOptions {
-  /** Subset of templates to include; defaults to all 4 APARTMENT_TEMPLATES */
+  /** Subset of templates to include; defaults to every one */
   templates?: ApartmentTemplate[]
   /** Optional progress callback for UI buttons */
   onProgress?: (label: string, percent: number) => void
@@ -1167,10 +874,43 @@ export interface GeneratedPdfResult {
 }
 
 /**
- * Generate a complete executive Landscape A4 PDF featuring real 2D CAD floorplans,
- * real 3D maquete renders, room areas, exact openings schedules, and tailored
- * architectural recommendations.
+ * Generate a Landscape A4 PDF with each property's 2D floorplan, 3D view,
+ * room areas and openings schedule.
  */
+/**
+ * Card pictures for the ready-made plans: the same 3D model as the PDF cover, drawn
+ * by the visitor's own browser. Without WebGL the 2D plan is drawn instead.
+ */
+export async function renderTemplateThumbnails(
+  templates: ApartmentTemplate[],
+  onPicture: (id: string, dataUrl: string) => void,
+  width = 640,
+  height = 400
+): Promise<void> {
+  let renderer: THREE.WebGLRenderer | null = null
+  try {
+    renderer = createOffscreen3DRenderer(width, height)
+  } catch (error) {
+    console.warn('[template_pdf_renderer] WebGL unavailable, drawing 2D pictures:', error)
+  }
+
+  try {
+    for (const tpl of templates) {
+      // yield so the sheet paints between plans
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      onPicture(
+        tpl.id,
+        renderer
+          ? renderTemplate3DDataUrl(renderer, tpl, width, height)
+          : renderTemplate2DCanvas(tpl, 1200, 780).toDataURL('image/png')
+      )
+    }
+  } finally {
+    renderer?.dispose()
+    renderer?.forceContextLoss()
+  }
+}
+
 export async function generateTemplatesPdf(
   options: GenerateTemplatesPdfOptions = {}
 ): Promise<GeneratedPdfResult> {
@@ -1178,7 +918,7 @@ export async function generateTemplatesPdf(
     ? options.templates
     : APARTMENT_TEMPLATES
   const isFullCatalog = templates.length > 1
-  const totalPages = isFullCatalog ? templates.length + 2 : 1
+  const totalPages = isFullCatalog ? templates.length + 1 : 1
   const onProgress = options.onProgress
 
   onProgress?.('Preparando renderizador 3D...', 5)
@@ -1243,8 +983,6 @@ export async function generateTemplatesPdf(
       )
     })
 
-    doc.addPage('a4', 'landscape')
-    drawRecommendationsPage(doc, templates, totalPages, totalPages)
   } else {
     const tpl = templates[0]
     drawTemplateSheetPage(

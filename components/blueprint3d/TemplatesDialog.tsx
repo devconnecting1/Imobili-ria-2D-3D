@@ -2,13 +2,14 @@
 
 import { useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { ArrowRight, FileDown, LayoutTemplate, Lightbulb, Loader2, Users, XIcon } from 'lucide-react'
+import { ArrowRight, FileDown, LayoutTemplate, Loader2, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   APARTMENT_TEMPLATES,
   type ApartmentTemplate
 } from '@/lib/apartment-templates'
+import { useTemplateThumbnails } from './useTemplateThumbnails'
 
 interface TemplatesDialogProps {
   open: boolean
@@ -16,14 +17,11 @@ interface TemplatesDialogProps {
   onSelectTemplate: (template: ApartmentTemplate) => void
 }
 
-function TemplatePreviewImage({ src, alt }: { src: string; alt: string }) {
-  const [hasError, setHasError] = useState(false)
-
-  if (hasError) {
+function TemplatePreviewImage({ src, alt }: { src: string | undefined; alt: string }) {
+  if (!src) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
-        <LayoutTemplate className="h-8 w-8 opacity-60" />
-        <span className="text-xs">Prévia da planta indisponível</span>
+      <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+        <LayoutTemplate className="h-8 w-8 animate-pulse opacity-60" />
       </div>
     )
   }
@@ -32,8 +30,6 @@ function TemplatePreviewImage({ src, alt }: { src: string; alt: string }) {
     <img
       src={src}
       alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
       className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02]"
     />
   )
@@ -46,13 +42,14 @@ export function TemplatesDialog({
 }: TemplatesDialogProps) {
   const [exportingKey, setExportingKey] = useState<string | null>(null)
   const [exportLabel, setExportLabel] = useState<string>('')
+  const pictures = useTemplateThumbnails(open)
 
   const handleExportPdf = async (template?: ApartmentTemplate) => {
     if (exportingKey) return
     const key = template ? template.id : 'all'
     setExportingKey(key)
     const count = APARTMENT_TEMPLATES.length
-    setExportLabel(template ? 'Gerando PDF...' : `Preparando ${count} ${count === 1 ? 'template' : 'templates'}...`)
+    setExportLabel(template ? 'Gerando PDF...' : `Preparando ${count} ${count === 1 ? 'modelo' : 'modelos'}...`)
 
     try {
       const { generateTemplatesPdf } = await import('@blueprint3d/three/template_pdf_renderer')
@@ -63,7 +60,7 @@ export function TemplatesDialog({
       toast.success(
         template || count === 1
           ? `PDF "${(template ?? APARTMENT_TEMPLATES[0]).title}" baixado (${result.pageCount} página).`
-          : `Catálogo PDF dos ${count} templates baixado (${result.pageCount} páginas).`
+          : `PDF dos ${count} modelos baixado (${result.pageCount} páginas).`
       )
     } catch (error) {
       console.error('[TemplatesDialog] PDF export failed:', error)
@@ -85,17 +82,17 @@ export function TemplatesDialog({
               <div className="flex items-start justify-between gap-2">
                 <DialogPrimitive.Title className="flex min-w-0 items-center gap-2 text-base font-semibold leading-tight text-foreground sm:text-lg pt-1 sm:pt-0">
                   <LayoutTemplate className="h-5 w-5 text-primary shrink-0" />
-                  <span>Templates de Exemplo</span>
+                  <span>Modelos prontos</span>
                 </DialogPrimitive.Title>
                 <DialogPrimitive.Close
-                  aria-label="Fechar templates"
+                  aria-label="Fechar modelos"
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:hidden"
                 >
                   <XIcon className="h-4 w-4" />
                 </DialogPrimitive.Close>
               </div>
               <DialogPrimitive.Description className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:mt-1 sm:text-sm">
-                Planta mobiliada com portas, janelas, medidas dos ambientes e recomendações de layout.
+                Escolha uma planta para editar ou baixar em PDF.
               </DialogPrimitive.Description>
             </div>
             <div className="flex items-center gap-2 sm:shrink-0">
@@ -120,7 +117,7 @@ export function TemplatesDialog({
                 )}
               </Button>
               <DialogPrimitive.Close
-                aria-label="Fechar templates"
+                aria-label="Fechar modelos"
                 className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring sm:flex"
               >
                 <XIcon className="h-4 w-4" />
@@ -143,32 +140,20 @@ export function TemplatesDialog({
                     key={tpl.id}
                     className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40"
                   >
-                    {/* Reference floorplan image */}
                     <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-white">
-                      <TemplatePreviewImage src={tpl.image} alt={tpl.imageAlt} />
+                      <TemplatePreviewImage src={pictures.get(tpl.id)} alt={tpl.imageAlt} />
                     </div>
 
                     {/* Details */}
                     <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
                       <div>
                         <p className="text-xs font-medium text-muted-foreground tabular-nums">
-                          {tpl.specsSummary}
+                          {tpl.categoryLabel} · {tpl.totalArea} · {tpl.specsSummary}
                         </p>
                         <h3 className="mt-1 text-base font-semibold text-foreground">
                           {tpl.title}
                         </h3>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          {tpl.subtitle}
-                        </p>
                       </div>
-
-                      <p className="flex items-start gap-2 text-xs text-foreground/85">
-                        <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                        <span>
-                          <span className="font-medium text-foreground">Ideal para: </span>
-                          {tpl.idealFor}
-                        </span>
-                      </p>
 
                       {/* Room area breakdown */}
                       <div className="border-t border-border/70 pt-3">
@@ -190,22 +175,6 @@ export function TemplatesDialog({
                         </dl>
                       </div>
 
-                      {/* Recommendations */}
-                      <div className="border-t border-border/70 pt-3">
-                        <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          <Lightbulb className="h-3.5 w-3.5 text-primary" />
-                          <span>Recomendações</span>
-                        </h4>
-                        <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
-                          {tpl.recommendations.map((rec, index) => (
-                            <li key={`${tpl.id}-rec-${index}`} className="flex gap-2">
-                              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/70" />
-                              <span>{rec}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
                       {/* Apply CTA + single-template PDF download */}
                       <div className="mt-auto flex items-center gap-2 border-t border-border/70 pt-3">
                         <Button
@@ -213,7 +182,7 @@ export function TemplatesDialog({
                           onClick={() => onSelectTemplate(tpl)}
                           className="h-10 flex-1 font-medium active:scale-[0.99] transition-transform"
                         >
-                          <span>Aplicar Template</span>
+                          <span>Usar este modelo</span>
                           <ArrowRight className="ml-1.5 h-4 w-4" />
                         </Button>
                         <Button

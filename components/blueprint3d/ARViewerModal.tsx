@@ -147,22 +147,8 @@ export function ARViewerModal({
       { id: 'current' as ArSourceId, label: currentBlueprintName || 'Planta Atual', shortLabel: 'Planta' },
       ...APARTMENT_TEMPLATES.map((tpl) => ({
         id: tpl.id as ArSourceId,
-        label:
-          tpl.category === 'casa'
-            ? 'Casa 3Q'
-            : tpl.category === 'apartamento'
-              ? 'Apartamento'
-              : tpl.category === 'comercio'
-                ? 'Comércio'
-                : 'Kitnet',
-        shortLabel:
-          tpl.category === 'casa'
-            ? 'Casa 3Q'
-            : tpl.category === 'apartamento'
-              ? 'Apto'
-              : tpl.category === 'comercio'
-                ? 'Comércio'
-                : 'Kitnet'
+        label: tpl.shortTitle,
+        shortLabel: tpl.shortTitle
       }))
     ],
     [currentBlueprintName]
