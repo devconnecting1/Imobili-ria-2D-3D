@@ -1,7 +1,6 @@
 import type { Blueprint3DTemplate } from '../indexdb/blueprint-template'
 import { RoomType, SpecialMode, StandardMode } from '../types/room_types'
 import DefaultFloorplan from '../templates/default.json'
-import ExampleFloorplan from '../templates/example.json'
 
 /**
  * Blueprint3D application modes
@@ -28,7 +27,7 @@ export interface ModeConfig {
  */
 const MODE_CONFIGS_MAP: Record<Blueprint3DMode, ModeConfig> = {
   [StandardMode.STANDARD]: {
-    defaultTemplate: ExampleFloorplan as Blueprint3DTemplate
+    defaultTemplate: DefaultFloorplan as Blueprint3DTemplate
   },
   [RoomType.BEDROOM]: {
     defaultTemplate: DefaultFloorplan as Blueprint3DTemplate
