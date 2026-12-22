@@ -11,6 +11,8 @@ import {
   parseProceduralFurnitureId
 } from '../loaders/furniture_catalog'
 import { buildProceduralFurniture } from '../loaders/procedural_furniture'
+import { computeWallOpening2D } from '../floorplanner/opening_geometry'
+import { getOpeningDefinition } from '../loaders/opening_catalog'
 import { buildArGroupFromSerialized } from './ar_scene_builder'
 import { computeTopDownBounds, createTopDownCamera, type TopDownBounds } from './topdown_renderer'
 
@@ -138,6 +140,50 @@ test('the 3D model used by the PDF and the plan cards keeps every piece within t
     }
 
     assert.ok(checked >= 15, `${tpl.id}: only ${checked} pieces checked`)
+  }
+
+  assert.deepEqual(problems, [])
+})
+
+test('no door swing is drawn outside the house', () => {
+  const problems: string[] = []
+
+  for (const tpl of APARTMENT_TEMPLATES) {
+    const floorplan = new Floorplan()
+    floorplan.loadFloorplan(tpl.data.floorplan)
+    const rooms = floorplan.getRooms().map((room) => room.corners.map((c) => ({ x: c.x, y: c.y })))
+    const corners = tpl.data.floorplan.corners
+
+    for (const item of tpl.data.items) {
+      if (item.item_type !== 7) continue
+      // the wall the door sits in is the one its centre is on
+      const wall = tpl.data.floorplan.walls.find((w) => {
+        const a = corners[w.corner1]
+        const b = corners[w.corner2]
+        const along = (item.xpos - a.x) * (b.x - a.x) + (item.zpos - a.y) * (b.y - a.y)
+        const across = (item.xpos - a.x) * (b.y - a.y) - (item.zpos - a.y) * (b.x - a.x)
+        const length = Math.hypot(b.x - a.x, b.y - a.y)
+        return Math.abs(across) / length < 0.5 && along > 0 && along < length * length
+      })!
+      const width = getOpeningDefinition(item.model_url)!.widthCm * item.scale_x
+      const drawing = computeWallOpening2D(
+        corners[wall.corner1],
+        corners[wall.corner2],
+        { x: item.xpos, y: item.zpos },
+        width / 2,
+        item.item_type,
+        item.description,
+        item.model_url
+      )!
+
+      const leaves = [drawing.door, ...(drawing.doubleLeaves ?? [])].filter((leaf) => leaf !== undefined)
+      for (const leaf of leaves) {
+        if (!rooms.some((room) => isPointInPolygon(leaf.openTip, room))) {
+          problems.push(`${tpl.id} / ${item.item_name}: opens outside the house`)
+          break
+        }
+      }
+    }
   }
 
   assert.deepEqual(problems, [])
