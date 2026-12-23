@@ -425,6 +425,16 @@
     "after": "之後",
     "download": "下載圖片",
     "downloadError": "無法產生圖片",
-    "notToScale": "示意圖，未按比例"
+    "notToScale": "示意圖，未按比例",
+    "loading": "正在產生 3D…",
+    "noWebGL": "此裝置無法顯示 3D",
+    "inside": "查看室內",
+    "views": {
+      "geral": "全景",
+      "entrada": "入口",
+      "lazer": "休閒區",
+      "lotes": "地塊",
+      "praca": "廣場"
+    }
   }
 }

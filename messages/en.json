@@ -425,6 +425,16 @@
     "after": "After",
     "download": "Download picture",
     "downloadError": "Could not create the picture",
-    "notToScale": "Illustration, not to scale"
+    "notToScale": "Illustration, not to scale",
+    "loading": "Building the 3D…",
+    "noWebGL": "This device could not show the 3D",
+    "inside": "See inside",
+    "views": {
+      "geral": "Overview",
+      "entrada": "Entrance",
+      "lazer": "Leisure",
+      "lotes": "Lots",
+      "praca": "Square"
+    }
   }
 }

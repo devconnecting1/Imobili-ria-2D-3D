@@ -1,15 +1,23 @@
-# Land development maps (`/loteamento`)
+# Land developments (`/loteamento`)
 
-A page that shows one development twice: as a line drawing (before) and as a
-coloured top view (after). "Download picture" saves what is on screen as a PNG,
-upright, to send on a phone.
+A page that shows one development twice: as a line drawing (before) and in 3D
+(after). The 3D is drawn by the app itself with its own models: the ready-made
+houses from `docs/TEMPLATES.md` (walls, doors, windows, furniture and floors),
+its furniture outdoors, its shopfronts, plus outdoor models made in code
+(streets, walls, gatehouse, courts, playground, trees, palms, cars).
 
-The drawing is for a long, narrow development: the public road at one end, one
-access street along one side, parking and shops, a gatehouse, a deck and two
-sand courts, one row of numbered lots and a square at the far end. It is an
-illustration, not to scale: lengths are shortened so the whole land fits.
+- Drag to turn, pinch or scroll to get closer. Five views: overview, entrance,
+  leisure, lots and square.
+- "See inside" takes the roofs off the houses.
+- "Download picture" saves a PNG, 1680 px wide, with the drawing and, in 3D, the
+  overview and four close-ups. With only "before" or "after" on screen, the
+  picture holds just that.
 
-On a wide screen the road is on the left; on a tall one it is at the bottom.
+The layout is for a long, narrow development: the public road at one end, one
+access street along one side, parking and shops up to the gatehouse, a deck and
+sand courts, one row of numbered lots and a square at the far end. The drawing is
+not to scale. In 3D lots keep their real width and depth, and houses stand on a
+few of them when the lot is at least 10 m wide and 18 m deep.
 
 ## Someone's own project
 
@@ -32,3 +40,12 @@ data to the repository.
 | `area` | total land area in square metres |
 
 Another layout needs its own drawing next to this one.
+
+## Code
+
+| File | What |
+| --- | --- |
+| `lib/loteamento/linear.ts` | the data and the positions on the drawing |
+| `lib/loteamento/metros.ts` | the same development in metres |
+| `src/three/loteamento/` | the 3D scene, its models and camera views |
+| `components/loteamento/` | the page, the drawing and the downloaded picture |

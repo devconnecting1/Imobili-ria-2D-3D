@@ -425,6 +425,16 @@
     "after": "Depois",
     "download": "Baixar imagem",
     "downloadError": "Não deu para gerar a imagem",
-    "notToScale": "Arte ilustrativa, sem escala"
+    "notToScale": "Arte ilustrativa, sem escala",
+    "loading": "Montando o 3D…",
+    "noWebGL": "Este aparelho não conseguiu mostrar o 3D",
+    "inside": "Ver por dentro",
+    "views": {
+      "geral": "Visão geral",
+      "entrada": "Entrada",
+      "lazer": "Lazer",
+      "lotes": "Lotes",
+      "praca": "Praça"
+    }
   }
 }

@@ -7,9 +7,11 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { lerLoteamento } from '@/lib/loteamento/linear'
-import { Foto, PLANTAS, type Lado } from './Foto'
+import { FOTOS, montarImagem } from './imagem'
+import { Maquete, type MaqueteHandle } from './Maquete'
+import { PlantaTecnica } from './PlantaTecnica'
 
-type Vista = 'ambos' | Lado
+type Vista = 'ambos' | 'antes' | 'depois'
 
 const LARGO = '(orientation: landscape)'
 
@@ -39,32 +41,36 @@ export function LoteamentoView() {
   )
   const dados = useMemo(() => (endereco === null ? null : lerLoteamento(endereco)), [endereco])
   const [vista, setVista] = useState<Vista>('ambos')
-  const paraBaixar = useRef<SVGSVGElement>(null)
+  const [gerando, setGerando] = useState(false)
+  const paraBaixar = useRef<HTMLDivElement>(null)
+  const maquete = useRef<MaqueteHandle>(null)
 
   if (!dados) return <div className="fixed inset-0 bg-background" />
 
-  const vistas: Lado[] = vista === 'ambos' ? ['antes', 'depois'] : [vista]
-
   async function baixar() {
-    const svg = paraBaixar.current
-    if (!svg) return
-    const desenho = URL.createObjectURL(
-      new Blob([new XMLSerializer().serializeToString(svg)], {
-        type: 'image/svg+xml;charset=utf-8'
-      })
-    )
+    if (!dados) return
+    setGerando(true)
     try {
-      const imagem = new Image()
-      imagem.src = desenho
-      await imagem.decode()
-      const tela = document.createElement('canvas')
-      tela.width = svg.width.baseVal.value
-      tela.height = svg.height.baseVal.value
-      const contexto = tela.getContext('2d')
-      if (!contexto) throw new Error('no 2d canvas')
-      contexto.drawImage(imagem, 0, 0, tela.width, tela.height)
-      const png = await new Promise<Blob | null>((pronto) => tela.toBlob(pronto, 'image/png'))
-      if (!png) throw new Error('no picture')
+      // let the button show that it is working before the pictures are drawn
+      await new Promise((pronto) => setTimeout(pronto, 50))
+      const svg = paraBaixar.current?.querySelector('svg')
+      const fotos = vista === 'antes' ? null : (maquete.current?.fotografar(FOTOS) ?? null)
+      if (vista !== 'antes' && !fotos) throw new Error('the 3D is not ready')
+      const png = await montarImagem({
+        nome: dados.nome,
+        local: dados.local,
+        nota: t('notToScale'),
+        antes: vista !== 'depois' && svg ? { rotulo: t('before'), svg } : undefined,
+        depois: fotos
+          ? {
+              rotulo: t('after'),
+              fotos,
+              legendas: FOTOS.slice(1).map((foto) =>
+                foto.porDentro ? t('inside') : t(`views.${foto.vista}`)
+              )
+            }
+          : undefined
+      })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(png)
       link.download = `loteamento-${vista === 'ambos' ? 'antes-e-depois' : vista}.png`
@@ -73,9 +79,12 @@ export function LoteamentoView() {
     } catch {
       toast.error(t('downloadError'))
     } finally {
-      URL.revokeObjectURL(desenho)
+      setGerando(false)
     }
   }
+
+  // alone, or on a tall screen, the drawing is shown up close and dragged around
+  const larguraDoDesenho = vista === 'antes' ? (deitado ? '250%' : '100%') : deitado ? '100%' : '260%'
 
   return (
     <div className="fixed inset-0 flex flex-col bg-background">
@@ -104,57 +113,50 @@ export function LoteamentoView() {
             </button>
           ))}
         </div>
-        <Button size="sm" onClick={baixar}>
+        <Button size="sm" onClick={baixar} disabled={gerando}>
           <Download className="h-4 w-4" />
           {t('download')}
         </Button>
       </header>
 
-      <main
-        className={cn(
-          'flex min-h-0 flex-1 gap-2 p-2',
-          deitado || vista !== 'ambos' ? 'flex-col' : 'flex-row'
+      <main className="flex min-h-0 flex-1 flex-col gap-2 p-2">
+        {vista !== 'depois' && (
+          <figure
+            className={cn(
+              'flex min-h-0 flex-col rounded-lg border border-border bg-card p-2',
+              vista === 'antes' ? 'flex-1' : 'max-h-[40%] shrink-0'
+            )}
+          >
+            <figcaption className="pb-1 text-xs font-semibold text-foreground">{t('before')}</figcaption>
+            <div className="min-h-0 flex-1 overflow-auto">
+              <PlantaTecnica
+                dados={dados}
+                // in the pair it lies down; alone it follows the screen
+                deitado={vista === 'ambos' || deitado}
+                id="tela-antes"
+                role="img"
+                aria-label={t('before')}
+                className="block"
+                style={{ width: larguraDoDesenho, height: 'auto' }}
+              />
+            </div>
+          </figure>
         )}
-      >
-        {vistas.map((qual) => {
-          const Planta = PLANTAS[qual]
-          return (
-            <figure
-              key={qual}
-              className="flex min-h-0 min-w-0 flex-1 flex-col rounded-lg border border-border bg-card p-2"
-            >
-              <figcaption className="pb-1 text-xs font-semibold text-foreground">
-                {t(qual === 'antes' ? 'before' : 'after')}
-              </figcaption>
-              {/* one drawing alone is shown up close and dragged around */}
-              <div className={cn('min-h-0 flex-1', vista !== 'ambos' && 'overflow-auto')}>
-                <Planta
-                  dados={dados}
-                  deitado={deitado}
-                  id={`tela-${qual}`}
-                  role="img"
-                  aria-label={t(qual === 'antes' ? 'before' : 'after')}
-                  className="block"
-                  style={
-                    vista === 'ambos'
-                      ? { width: '100%', height: '100%' }
-                      : { width: deitado ? '250%' : '100%', height: 'auto' }
-                  }
-                />
-              </div>
-            </figure>
-          )
-        })}
+        {/* kept while hidden, so the 3D is not built again on every switch */}
+        <figure
+          className={cn(
+            'min-h-0 flex-1 flex-col rounded-lg border border-border bg-card p-2',
+            vista === 'antes' ? 'hidden' : 'flex'
+          )}
+        >
+          <figcaption className="pb-1 text-xs font-semibold text-foreground">{t('after')}</figcaption>
+          <Maquete ref={maquete} dados={dados} rotulo={t('after')} />
+        </figure>
       </main>
 
-      <div className="hidden">
-        <Foto
-          ref={paraBaixar}
-          dados={dados}
-          lados={vistas}
-          rotulos={{ antes: t('before'), depois: t('after') }}
-          nota={t('notToScale')}
-        />
+      {/* the drawing as it goes into the downloaded picture: always lying down */}
+      <div className="hidden" ref={paraBaixar}>
+        <PlantaTecnica dados={dados} deitado id="foto-antes" />
       </div>
     </div>
   )

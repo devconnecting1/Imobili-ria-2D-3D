@@ -1,5 +1,6 @@
 // Uses the built site (`bun run build` first) to check /loteamento in a real
-// browser: it draws the project from the address and the download gives a PNG.
+// browser: the drawing and the 3D come from the address, the views and the roof
+// switch work, and the download gives one picture with both.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -8,6 +9,8 @@ import { chromium } from 'playwright'
 const PORT = 3124
 const BASE = `http://localhost:${PORT}`
 const PROJECT = '#nome=Projeto%20de%20Teste&local=Cidade&lotes=40&frente=10&prof=30&guarita=160&area=24000'
+// without a graphics card the 3D is computed by the processor, which is slow
+const LONG = 240_000
 
 async function startServer() {
   const server = spawn('node_modules/.bin/next', ['start', '-p', String(PORT)], {
@@ -26,7 +29,9 @@ async function startServer() {
 }
 
 const server = await startServer()
-const browser = await chromium.launch()
+const browser = await chromium.launch({
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+})
 try {
   for (const viewport of [
     { width: 1280, height: 720 },
@@ -35,31 +40,42 @@ try {
     const view = `${viewport.width}x${viewport.height}`
     const context = await browser.newContext({ viewport, serviceWorkers: 'block' })
     const page = await context.newPage()
+    page.setDefaultTimeout(LONG)
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
 
     await page.goto(`${BASE}/loteamento${PROJECT}`)
     await page.getByRole('heading', { name: 'Projeto de Teste' }).waitFor()
-    for (const name of ['Antes', 'Depois']) {
-      const drawing = page.getByRole('img', { name, exact: true })
-      const box = await drawing.boundingBox()
-      assert.ok(box.width > 100 && box.height > 100, `${view}: ${name} is shown`)
-      assert.equal(await drawing.locator('text', { hasText: /^40$/ }).count(), 1, `${view}: ${name} lot 40`)
-      assert.equal(await drawing.locator('text', { hasText: /^41$/ }).count(), 0, `${view}: ${name} no lot 41`)
-    }
+
+    const before = page.getByRole('img', { name: 'Antes', exact: true })
+    assert.equal(await before.locator('text', { hasText: /^40$/ }).count(), 1, `${view}: lot 40`)
+    assert.equal(await before.locator('text', { hasText: /^41$/ }).count(), 0, `${view}: no lot 41`)
+
+    const after = page.getByRole('img', { name: 'Depois', exact: true })
+    await page.locator('[data-estado="pronta"]').waitFor()
+    assert.equal(await after.getAttribute('data-lotes'), '40', `${view}: 40 lots in 3D`)
+    const box = await after.locator('canvas').boundingBox()
+    assert.ok(box.width > 200 && box.height > 150, `${view}: the 3D is shown`)
+
+    await page.getByRole('button', { name: 'Lotes', exact: true }).click()
+    await page.getByRole('button', { name: 'Ver por dentro' }).click()
 
     const [download] = await Promise.all([
-      page.waitForEvent('download'),
+      page.waitForEvent('download', { timeout: LONG }),
       page.getByRole('button', { name: 'Baixar imagem' }).click()
     ])
     const png = await readFile(await download.path())
     assert.equal(png.subarray(1, 4).toString(), 'PNG', `${view}: a PNG`)
-    // two drawings side by side, whatever the screen
     assert.equal(png.readUInt32BE(16), 1680, `${view}: picture width`)
-    assert.ok(png.length > 100_000, `${view}: the picture is not empty`)
+    // the drawing, the overview and two rows of close-ups
+    assert.ok(png.readUInt32BE(20) > 2000, `${view}: picture height`)
+    assert.ok(png.length > 500_000, `${view}: the picture is not empty`)
 
+    await page.getByRole('button', { name: 'Antes', exact: true }).click()
+    assert.equal(await page.getByRole('img').count(), 1, `${view}: only the drawing`)
     await page.getByRole('button', { name: 'Depois', exact: true }).click()
-    assert.equal(await page.getByRole('img').count(), 1, `${view}: one drawing`)
+    assert.equal(await before.count(), 0, `${view}: only the 3D`)
+    await page.locator('[data-estado="pronta"] canvas').waitFor()
 
     assert.deepEqual(errors, [], `${view}: no page errors`)
     await context.close()
