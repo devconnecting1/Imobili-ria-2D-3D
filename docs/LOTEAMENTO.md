@@ -13,7 +13,9 @@ There are two ways to lay the sheets out:
 
 - "To scale" (the default): one metre is one metre everywhere, on one long,
   narrow page (1:500, smaller for very long lands), with the measures written
-  beside what they measure and a scale bar. The number of lots, their size, the
+  beside what they measure and a scale bar. Where a lot is drawn large enough,
+  it carries the measure of each side (front on the street, both sides, back)
+  and its area. The number of lots, their size, the
   distance to the gatehouse and the total area come from the project; the length
   of the land follows from the area. Everything else takes a usual size (street
   6 m with 1 m sidewalks, shops 6 x 12 m, parking 2.5 x 5 m, courts 8 x 16 m on
@@ -22,7 +24,9 @@ There are two ways to lay the sheets out:
   and benches inside it, a pergola and picnic tables in its corners. No tree,
   palm or bush is drawn over a wall, a court, the deck, a parking bay or a path.
 - "As in the art": a sheet like the one the client drew, with the long
-  stretches made short so the whole land fits, and a note that it is not to scale.
+  stretches made short so the whole land fits, and a note that it is not to
+  scale. The lots are thin strips there, so one "standard lot" box draws a lot
+  large with its four measures and its area.
 
 - "Download picture" saves the sheet as a PNG; "PDF" saves it as a single page
   with the whole sheet on it (long and narrow to scale; A4 as in the art). In
@@ -30,6 +34,7 @@ There are two ways to lay the sheets out:
 - Every picture and PDF carries the preview mark "PRÉVIA · PLANTA VIVA", on
   screen too, and its file name ends in `-previa`. "No watermark" turns it off
   once the client has paid; it is back after a reload and on another project.
+  The lot measures are written over the mark, so they stay sharp.
   With the mark, the PDF page is one picture, so the mark cannot be lifted off;
   without it, the letters and lines of the page to scale stay sharp at any zoom.
 - In 3D: drag to turn, pinch or scroll to get closer. Five views: overview,

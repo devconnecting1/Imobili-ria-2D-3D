@@ -3,7 +3,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import type { Loteamento } from '@/lib/loteamento/linear'
 import { plantaDoCartaz, quadroDoCartaz } from '@/lib/loteamento/cartaz'
-import { comporCartaz, type TextosDoCartaz } from './cartaz'
+import { comporCartaz, type CartazPronto, type TextosDoCartaz } from './cartaz'
 import { desenho } from './imagem'
 
 export type Estado = 'montando' | 'pronta' | 'falhou'
@@ -11,6 +11,8 @@ export type Estado = 'montando' | 'pronta' | 'falhou'
 export interface Folha {
   estado: Estado
   canvas: HTMLCanvasElement | null
+  /** draws again what the preview mark must not cover */
+  porCima?: (ctx: CanvasRenderingContext2D) => void
 }
 
 const MONTANDO: Folha = { estado: 'montando', canvas: null }
@@ -27,9 +29,9 @@ function atual(feita: Feita | null, dados: Loteamento | null, textos: TextosDoCa
 }
 
 /** A finished sheet, sized to its place on the page */
-function pronta(canvas: HTMLCanvasElement): Folha {
+function pronta({ canvas, porCima }: CartazPronto): Folha {
   canvas.className = 'mx-auto block h-auto w-full max-w-[960px]'
-  return { estado: 'pronta', canvas }
+  return { estado: 'pronta', canvas, porCima }
 }
 
 /** The line drawing as a sheet, from the SVG kept (hidden) in the page */

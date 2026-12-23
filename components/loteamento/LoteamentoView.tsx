@@ -38,8 +38,8 @@ function Folhinha({ folha, marca, rotulo, testid }: { folha: Folha; marca: strin
   const lugar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const { canvas } = folha
-    lugar.current?.replaceChildren(...(canvas ? [marca ? comMarca(canvas, marca) : canvas] : []))
+    const { canvas, porCima } = folha
+    lugar.current?.replaceChildren(...(canvas ? [marca ? comMarca(canvas, marca, porCima) : canvas] : []))
   }, [folha, marca])
 
   return (
@@ -117,7 +117,7 @@ export function LoteamentoView() {
     try {
       if (tracado === 'arte') {
         if (!folha.canvas) throw new Error('the drawing is not ready')
-        const tela = marca ? comMarca(folha.canvas, marca) : folha.canvas
+        const tela = marca ? comMarca(folha.canvas, marca, folha.porCima) : folha.canvas
         if (comoPdf) await salvarPdf(tela, `${nome}${sufixo}.pdf`)
         else await salvar(tela, `${nome}${sufixo}.png`)
       } else {

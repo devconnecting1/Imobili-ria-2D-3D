@@ -106,14 +106,18 @@ export function comporFolha(
   lapis.retangulo(0, 0, m.largura, m.altura, { fill: fundo?.cor ?? '#ffffff' })
   if (fundo) for (const { canvas, x, y, w, h } of fundo.pedacos) lapis.imagem(canvas, x, y, w, h)
   else desenharLinhas(lapis, planta, m)
-  numerar(lapis, planta, m, textos, estilo)
+  marcarLotes(lapis, planta, m, textos, estilo)
   cotar(lapis, planta, m, textos, estilo)
   titulo(lapis, m, dados, textos, estilo)
   anotar(lapis, planta, m, dados, textos, estilo)
   rodape(lapis, m, textos, estilo)
 }
 
-function numerar(lapis: Lapis, planta: PlantaEscala, m: Medidas, textos: TextosEmEscala, estilo: Estilo) {
+/**
+ * The number of each lot and, where the lot is drawn large enough, the measure
+ * of each of its four sides: the front on the street, the two sides and the back.
+ */
+export function marcarLotes(lapis: Lapis, planta: PlantaEscala, m: Medidas, textos: TextosEmEscala, estilo: Estilo) {
   const cores = CORES[estilo]
   const { faixaLotes, lotes } = planta
   const fundo = (lotes[0].z1 - lotes[0].z0) * m.mm
@@ -121,7 +125,27 @@ function numerar(lapis: Lapis, planta: PlantaEscala, m: Medidas, textos: TextosE
   const comMedida = fundo >= 11
   const meio = m.x((faixaLotes.x0 + faixaLotes.x1) / 2)
   const maximo = (faixaLotes.x1 - faixaLotes.x0) * m.mm * 0.9
+  const comCotas = fundo >= 17 && (faixaLotes.x1 - faixaLotes.x0) * m.mm >= 44
   for (const lote of lotes) {
+    if (comCotas) {
+      const { frente, lado, palavraFrente, palavraFundo, area } = textos.lotePadrao
+      const topo = m.y(lote.z1)
+      const cota: Letra = { tamanho: 4.8, cor: cores.numero, negrito: true, alinhar: 'centro', halo: cores.haloDoNumero }
+      const miudo: Letra = { ...cota, tamanho: 3.4 }
+      lapis.texto(lado, meio, topo + 3, cota)
+      lapis.texto(lado, meio, topo + fundo - 3, cota)
+      lapis.texto(String(lote.numero).padStart(2, '0'), meio, topo + fundo * 0.44, { ...cota, tamanho: 6.6 })
+      lapis.texto(area, meio, topo + fundo * 0.66, miudo)
+      const beiras = [
+        [m.x(faixaLotes.x0) + 9, palavraFrente],
+        [m.x(faixaLotes.x1) - 9, palavraFundo]
+      ] as const
+      for (const [x, palavra] of beiras) {
+        lapis.texto(frente, x, topo + fundo * 0.42, cota)
+        lapis.texto(palavra, x, topo + fundo * 0.64, miudo)
+      }
+      continue
+    }
     const y = m.y((lote.z0 + lote.z1) / 2)
     const letra: Letra = {
       tamanho: corpo,

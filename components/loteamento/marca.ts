@@ -6,8 +6,15 @@
 const FONTE = 'system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif'
 const GIRO = (-28 * Math.PI) / 180
 
-/** A copy of the picture with the mark across the whole of it */
-export function comMarca(folha: HTMLCanvasElement, texto: string): HTMLCanvasElement {
+/**
+ * A copy of the picture with the mark across the whole of it. `porCima` draws
+ * again, over the mark, what must stay sharp: the measures of the lots.
+ */
+export function comMarca(
+  folha: HTMLCanvasElement,
+  texto: string,
+  porCima?: (ctx: CanvasRenderingContext2D) => void
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = folha.width
   canvas.height = folha.height
@@ -15,6 +22,7 @@ export function comMarca(folha: HTMLCanvasElement, texto: string): HTMLCanvasEle
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('no 2d canvas')
   ctx.drawImage(folha, 0, 0)
+  ctx.save()
 
   const corpo = Math.max(14, Math.round(folha.width * 0.024))
   ctx.font = `800 ${corpo}px ${FONTE}`
@@ -36,5 +44,7 @@ export function comMarca(folha: HTMLCanvasElement, texto: string): HTMLCanvasEle
       ctx.fillText(texto, x, i * linha - raio)
     }
   }
+  ctx.restore()
+  porCima?.(ctx)
   return canvas
 }

@@ -30,7 +30,15 @@ export function useTextosDoCartaz(dados: Loteamento | null) {
       deck: t('deck'),
       guarita: [t('gate'), t('gateControl')],
       comercio: t('shops'),
-      nota: t('note')
+      nota: t('note'),
+      lotePadrao: {
+        titulo: t('standardLot'),
+        frente: t('meters', { meters: metros(dados.frente) }),
+        lado: t('meters', { meters: metros(dados.profundidade) }),
+        palavraFrente: t('front'),
+        palavraFundo: t('back'),
+        area: t('squareMeters', { area: areaDosLotes(dados) })
+      }
     }
     const linhas: TextosDoCartaz = { ...comuns, tipo: t('linePlan') }
     const humanizada: TextosDoCartaz = { ...comuns, tipo: t('humanizedPlan') }

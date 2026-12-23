@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react'
 import type { Loteamento } from '@/lib/loteamento/linear'
 import { plantaEmEscala, type PlantaEscala } from '@/lib/loteamento/escala'
 import type { Estilo } from './cartaz'
-import { comporFolha, medidasDaFolha, type Fundo, type TextosEmEscala } from './folhaEmEscala'
+import { comporFolha, marcarLotes, medidasDaFolha, type Fundo, type TextosEmEscala } from './folhaEmEscala'
 import { salvar } from './imagem'
 import { lapisDeCanvas, lapisDePdf } from './lapis'
 import { comMarca } from './marca'
+import type { CartazPronto } from './cartaz'
 import type { Folha } from './useCartazes'
 
 /** Pixels per millimetre of the page: on screen, in the PNG and in the PDF */
@@ -87,7 +88,7 @@ async function desenharNoCanvas(
   textos: TextosEmEscala,
   estilo: Estilo,
   pxPorMm: number
-): Promise<HTMLCanvasElement> {
+): Promise<CartazPronto> {
   const m = medidasDaFolha(planta)
   const k = Math.min(pxPorMm, Math.sqrt(MAIOR_CANVAS / (m.largura * m.altura)))
   const fundo = estilo === 'humanizada' ? await fotografarFundo(planta, k) : undefined
@@ -97,7 +98,9 @@ async function desenharNoCanvas(
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('no 2d canvas')
   comporFolha(lapisDeCanvas(ctx, k), planta, dados, textos, estilo, fundo)
-  return canvas
+  // the lots are written again over the preview mark, which would blur their measures
+  const porCima = (tela: CanvasRenderingContext2D) => marcarLotes(lapisDeCanvas(tela, k), planta, m, textos, estilo)
+  return { canvas, porCima }
 }
 
 /** The sheet as a PNG file, with the preview mark when one is given */
@@ -108,8 +111,8 @@ export async function salvarImagemEmEscala(
   nome: string,
   marca: string | null
 ): Promise<void> {
-  const folha = await desenharNoCanvas(plantaEmEscala(dados), dados, textos, estilo, NA_IMAGEM)
-  await salvar(marca ? comMarca(folha, marca) : folha, nome)
+  const { canvas, porCima } = await desenharNoCanvas(plantaEmEscala(dados), dados, textos, estilo, NA_IMAGEM)
+  await salvar(marca ? comMarca(canvas, marca, porCima) : canvas, nome)
 }
 
 /**
@@ -129,7 +132,8 @@ export async function salvarPdfEmEscala(
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [m.largura, m.altura], compress: true })
   if (marca) {
-    const folha = comMarca(await desenharNoCanvas(planta, dados, textos, estilo, NO_PDF), marca)
+    const { canvas, porCima } = await desenharNoCanvas(planta, dados, textos, estilo, NO_PDF)
+    const folha = comMarca(canvas, marca, porCima)
     doc.addImage(folha.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, m.largura, m.altura)
   } else {
     const fundo = estilo === 'humanizada' ? await fotografarFundo(planta, NO_PDF) : undefined
@@ -152,9 +156,9 @@ export function useFolhaEmEscala(dados: Loteamento | null, textos: TextosEmEscal
     if (!dados || !textos) return
     let cancelado = false
     desenharNoCanvas(plantaEmEscala(dados), dados, textos, estilo, NA_TELA)
-      .then((canvas) => {
+      .then(({ canvas, porCima }) => {
         canvas.className = 'mx-auto block h-auto w-full max-w-[720px]'
-        if (!cancelado) setFeita({ dados, textos, folha: { estado: 'pronta', canvas } })
+        if (!cancelado) setFeita({ dados, textos, folha: { estado: 'pronta', canvas, porCima } })
       })
       .catch((erro) => {
         console.error(erro)
