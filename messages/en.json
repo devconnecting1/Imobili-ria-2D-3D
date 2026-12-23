@@ -420,14 +420,11 @@
     }
   },
   "Loteamento": {
-    "both": "Before and after",
-    "before": "Before",
-    "after": "After",
-    "download": "Download picture",
+    "both": "Side by side",
+    "download": "Picture",
     "downloadError": "Could not create the picture",
-    "notToScale": "Illustration, not to scale",
-    "loading": "Building the 3D…",
-    "noWebGL": "This device could not show the 3D",
+    "loading": "Building the plan…",
+    "noWebGL": "This device could not build this view",
     "inside": "See inside",
     "views": {
       "geral": "Overview",
@@ -455,26 +452,33 @@
       "ateGuarita": "Road to gatehouse (m)",
       "area": "Total area (m²)"
     },
-    "plan": "2D humanized plan",
     "model": "3D",
-    "afterPlan": "After: 2D humanized plan",
-    "parts": {
-      "title": "Part {n} of {total}",
-      "map": "The whole land: where each part is",
-      "entrance": "entrance",
-      "shops": "shops",
-      "leisure": "leisure",
-      "lots": "lots {from} to {to}",
-      "lot": "lot {from}",
-      "square": "square"
-    },
-    "areas": {
-      "parking": "Parking",
-      "shops": "Shops",
-      "gate": "Gatehouse",
+    "line": "2D plan",
+    "humanized": "Humanized 2D",
+    "downloadLine": "Download the 2D plan picture",
+    "downloadHumanized": "Download the humanized plan picture",
+    "download3d": "Download the 3D picture",
+    "sheet": {
+      "linePlan": "2D plan",
+      "humanizedPlan": "Humanized 2D plan",
+      "areaThousands": "{value},000 m² of land",
+      "area": "{value} m² of land",
+      "squareAtEnd": "Leisure square + playground near the last lots",
+      "square": "Leisure square",
+      "playground": "Playground",
+      "sandCourts": "Sand courts",
+      "gathering": "Gathering area",
+      "street": "Main street on the left",
+      "toGate": "{meters} m to the gatehouse",
+      "parking": "Parking on the left",
+      "lots": "Lots {front}x{depth}",
+      "lotArea": "({area} m²)",
+      "courts": "Two sand courts",
       "deck": "Barbecue deck",
-      "courts": "Sand courts",
-      "square": "Square and playground"
+      "gate": "Gatehouse",
+      "gateControl": "Access control",
+      "shops": "Shops in a single row on the right",
+      "note": "illustration, not to scale"
     }
   }
 }

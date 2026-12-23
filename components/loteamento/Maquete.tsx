@@ -1,10 +1,9 @@
 'use client'
 
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { Loteamento } from '@/lib/loteamento/linear'
-import { conteudoDoTrecho, linhasDaPlanta, terrenoInteiro, type Trecho } from '@/lib/loteamento/metros'
 import type { NomeDaVista } from '@blueprint3d/three/loteamento/vistas'
 
 export interface PedidoDeFoto {
@@ -14,27 +13,15 @@ export interface PedidoDeFoto {
   altura: number
 }
 
-/** The humanized plan seen from above, or the 3D that can be turned */
-export type Modo = 'planta' | '3d'
-
 export interface MaqueteHandle {
   /** One picture for each request, or null while the 3D is not ready */
   fotografar: (pedidos: PedidoDeFoto[]) => HTMLCanvasElement[] | null
-  /** The map and the parts of the humanized plan, or null while it is not ready */
-  linhas: () => HTMLCanvasElement[] | null
 }
-
-/** The humanized plan is cut into this many rows, each this wide in pixels at most */
-export const LINHAS_DA_PLANTA = 3
-export const LARGURA_DA_PLANTA = 2352
-/** The app's locale names that the browser would read as something else */
-const IDIOMAS: Record<string, string> = { zh: 'zh-CN', tw: 'zh-TW' }
 
 interface Motor {
   ir: (vista: NomeDaVista) => void
   telhados: (visiveis: boolean) => void
   fotografar: MaqueteHandle['fotografar']
-  linhas: () => HTMLCanvasElement[]
 }
 
 const VISTAS: NomeDaVista[] = ['geral', 'entrada', 'lazer', 'lotes', 'praca']
@@ -44,25 +31,20 @@ const ligado = 'bg-primary text-primary-foreground'
 const desligado = 'text-muted-foreground hover:bg-accent'
 
 /**
- * The development drawn by the app: as a humanized plan seen from above, or in
- * 3D, where dragging turns it and pinching or scrolling gets closer
+ * The development in 3D, to scale, with houses on some lots: dragging turns it
+ * and pinching or scrolling gets closer
  */
 export function Maquete({
   dados,
   rotulo,
-  modo,
-  mudarModo,
   ref
 }: {
   dados: Loteamento
   rotulo: string
-  modo: Modo
-  mudarModo: (modo: Modo) => void
   ref?: Ref<MaqueteHandle>
 }) {
   const t = useTranslations('Loteamento')
   const caixa = useRef<HTMLDivElement>(null)
-  const planta = useRef<HTMLDivElement>(null)
   const motor = useRef<Motor | null>(null)
   const [estado, setEstado] = useState<'montando' | 'pronta' | 'falhou'>('montando')
   const [vista, setVista] = useState<NomeDaVista>('geral')
@@ -70,49 +52,9 @@ export function Maquete({
 
   useImperativeHandle(
     ref,
-    () => ({
-      fotografar: (pedidos) => motor.current?.fotografar(pedidos) ?? null,
-      linhas: () => motor.current?.linhas() ?? null
-    }),
+    () => ({ fotografar: (pedidos) => motor.current?.fotografar(pedidos) ?? null }),
     []
   )
-
-  const nomes = useMemo(
-    () => ({
-      estacionamento: t('areas.parking'),
-      comercio: t('areas.shops'),
-      guarita: t('areas.gate'),
-      deck: t('areas.deck'),
-      quadras: t('areas.courts'),
-      praca: t('areas.square')
-    }),
-    [t]
-  )
-
-  const idioma = useLocale()
-  const cabecalhos = useMemo(() => {
-    const lista = new Intl.ListFormat(IDIOMAS[idioma] ?? idioma, { type: 'conjunction' })
-    const numero = (n: number) => String(n).padStart(2, '0')
-    return {
-      mapa: t('parts.map'),
-      parte: (n: number, total: number) => t('parts.title', { n, total }),
-      conteudo: (planta: Parameters<typeof conteudoDoTrecho>[0], trecho: Trecho) => {
-        const { entrada, comercio, lazer, lotes, praca } = conteudoDoTrecho(planta, trecho)
-        return lista.format(
-          [
-            entrada && t('parts.entrance'),
-            comercio && t('parts.shops'),
-            lazer && t('parts.leisure'),
-            lotes &&
-              (lotes.de === lotes.ate
-                ? t('parts.lot', { from: numero(lotes.de) })
-                : t('parts.lots', { from: numero(lotes.de), to: numero(lotes.ate) })),
-            praca && t('parts.square')
-          ].filter((item): item is string => Boolean(item))
-        )
-      }
-    }
-  }, [t, idioma])
 
   useEffect(() => {
     const alvoDoDesenho = caixa.current
@@ -124,22 +66,11 @@ export function Maquete({
     setPorDentro(false)
 
     async function montar(dentroDe: HTMLDivElement) {
-      const [
-        THREE,
-        { OrbitControls },
-        { montarMaquete },
-        { enquadrar, preparar },
-        { fotografarDeCima },
-        { rotular },
-        { montarPartes }
-      ] = await Promise.all([
+      const [THREE, { OrbitControls }, { montarMaquete }, { enquadrar, preparar }] = await Promise.all([
         import('three'),
         import('three/examples/jsm/controls/OrbitControls.js'),
         import('@blueprint3d/three/loteamento/cena'),
-        import('@blueprint3d/three/loteamento/vistas'),
-        import('@blueprint3d/three/loteamento/planta'),
-        import('./rotulos'),
-        import('./partes')
+        import('@blueprint3d/three/loteamento/vistas')
       ])
       if (cancelado) return
 
@@ -213,9 +144,7 @@ export function Maquete({
       }
       const observador = new ResizeObserver(medir)
 
-      const lugarDaPlanta = planta.current
       limpar = () => {
-        lugarDaPlanta?.replaceChildren()
         cancelAnimationFrame(quadro)
         observador.disconnect()
         controles.dispose()
@@ -229,24 +158,6 @@ export function Maquete({
       await texturas
       if (cancelado) return
 
-      // the humanized plan is drawn once; its pictures serve the page and the download
-      const trechos = linhasDaPlanta(maquete.planta, LINHAS_DA_PLANTA)
-      const linhas = fotografarDeCima(maquete, renderer, trechos, LARGURA_DA_PLANTA)
-      rotular(linhas, maquete.planta, dados, nomes)
-      // the whole land in one thin strip, to show where each row is
-      const inteiro = [terrenoInteiro(maquete.planta)]
-      const [mapa] = fotografarDeCima(maquete, renderer, inteiro, LARGURA_DA_PLANTA)
-      const desenhos = montarPartes(mapa, linhas, maquete.planta, LARGURA_DA_PLANTA, {
-        ...cabecalhos,
-        conteudo: (trecho) => cabecalhos.conteudo(maquete.planta, trecho)
-      })
-      // on a tall screen the rows are dragged sideways, while the map stays put
-      desenhos[0].className = 'sticky left-0 w-full portrait:w-1/3'
-      for (const desenho of desenhos.slice(1)) desenho.className = 'w-full'
-      planta.current?.replaceChildren(...desenhos)
-      maquete.telhados(true)
-      renderer.setPixelRatio(proporcao)
-
       dentroDe.appendChild(renderer.domElement)
       controles.addEventListener('change', pedir)
       observador.observe(dentroDe)
@@ -254,7 +165,6 @@ export function Maquete({
 
       motor.current = {
         ir,
-        linhas: () => desenhos,
         telhados: (visiveis) => {
           telhadosVisiveis = visiveis
           maquete.telhados(visiveis)
@@ -304,28 +214,18 @@ export function Maquete({
       cancelado = true
       limpar()
     }
-  }, [dados, nomes, cabecalhos])
+  }, [dados])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div
         role="img"
         aria-label={rotulo}
+        data-testid="maquete3d"
         data-estado={estado}
-        data-modo={modo}
-        data-lotes={dados.lotes}
         className="relative min-h-0 flex-1 overflow-hidden rounded-md bg-muted"
       >
-        {/* kept in place under the plan, so it always has a size to draw in */}
-        <div ref={caixa} className={cn('absolute inset-0', modo !== '3d' && 'invisible')} />
-        <div className={cn('absolute inset-0 overflow-auto bg-white', modo !== 'planta' && 'hidden')}>
-          {/* wider than a tall screen, to be dragged sideways */}
-          <div
-            ref={planta}
-            data-testid="planta2d"
-            className="flex w-full flex-col items-start gap-1 portrait:w-[300%] [&>canvas]:h-auto"
-          />
-        </div>
+        <div ref={caixa} className="absolute inset-0" />
         {estado !== 'pronta' && (
           <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-muted-foreground">
             {t(estado === 'montando' ? 'loading' : 'noWebGL')}
@@ -334,50 +234,33 @@ export function Maquete({
       </div>
       {estado === 'pronta' && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" className="flex rounded-md border border-border p-0.5">
-            {(['planta', '3d'] as const).map((opcao) => (
+          <div role="group" className="flex flex-wrap rounded-md border border-border p-0.5">
+            {VISTAS.map((opcao) => (
               <button
                 key={opcao}
                 type="button"
-                aria-pressed={modo === opcao}
-                onClick={() => mudarModo(opcao)}
-                className={cn(botao, modo === opcao ? ligado : desligado)}
+                aria-pressed={vista === opcao}
+                onClick={() => {
+                  setVista(opcao)
+                  motor.current?.ir(opcao)
+                }}
+                className={cn(botao, vista === opcao ? ligado : desligado)}
               >
-                {t(opcao === 'planta' ? 'plan' : 'model')}
+                {t(`views.${opcao}`)}
               </button>
             ))}
           </div>
-          {modo === '3d' && (
-            <>
-              <div role="group" className="flex flex-wrap rounded-md border border-border p-0.5">
-                {VISTAS.map((opcao) => (
-                  <button
-                    key={opcao}
-                    type="button"
-                    aria-pressed={vista === opcao}
-                    onClick={() => {
-                      setVista(opcao)
-                      motor.current?.ir(opcao)
-                    }}
-                    className={cn(botao, vista === opcao ? ligado : desligado)}
-                  >
-                    {t(`views.${opcao}`)}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                aria-pressed={porDentro}
-                onClick={() => {
-                  setPorDentro(!porDentro)
-                  motor.current?.telhados(porDentro)
-                }}
-                className={cn(botao, 'border border-border', porDentro ? ligado : desligado)}
-              >
-                {t('inside')}
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            aria-pressed={porDentro}
+            onClick={() => {
+              setPorDentro(!porDentro)
+              motor.current?.telhados(porDentro)
+            }}
+            className={cn(botao, 'border border-border', porDentro ? ligado : desligado)}
+          >
+            {t('inside')}
+          </button>
         </div>
       )}
     </div>

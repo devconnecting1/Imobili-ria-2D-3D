@@ -304,7 +304,7 @@ function paredes(m: Montagem, x0: number, x1: number, z0: number, z1: number, al
 }
 
 /** What each shop holds, so that each unit reads as a business of its own */
-function interiorDaLoja(m: Montagem, tipo: number, x0: number, x1: number, z0: number, z1: number) {
+export function interiorDaLoja(m: Montagem, tipo: number, x0: number, x1: number, z0: number, z1: number) {
   const meio = (z0 + z1) / 2
   const paraFrente = -Math.PI / 2
   const paraFundo = Math.PI / 2

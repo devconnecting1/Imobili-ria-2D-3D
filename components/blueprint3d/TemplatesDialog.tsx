@@ -226,7 +226,7 @@ export function TemplatesDialog({
                 <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
                   <div>
                     <p className="text-xs font-medium text-muted-foreground tabular-nums">
-                      Loteamento · {EXEMPLO.lotes} lotes · antes e depois em 3D
+                      Loteamento · {EXEMPLO.lotes} lotes · planta 2D e 2D humanizada
                     </p>
                     <h3 className="mt-1 text-base font-semibold text-foreground">
                       Loteamento com casas, lazer e praça

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Download, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
@@ -9,23 +9,61 @@ import { cn } from '@/lib/utils'
 import { Link } from '@/i18n/routing'
 import { lerLoteamento } from '@/lib/loteamento/linear'
 import { EditorLoteamento } from './EditorLoteamento'
-import { FOTOS, montarImagem } from './imagem'
-import { Maquete, type MaqueteHandle, type Modo } from './Maquete'
+import { FOTOS, montarImagem, salvar } from './imagem'
+import { Maquete, type MaqueteHandle } from './Maquete'
 import { PlantaTecnica } from './PlantaTecnica'
+import { useFolhaEmLinhas, useFolhaHumanizada, type Folha } from './useCartazes'
+import { useTextosDoCartaz } from './useTextosDoCartaz'
 
-type Vista = 'ambos' | 'antes' | 'depois'
-
-const LARGO = '(orientation: landscape)'
+type Vista = 'ambos' | 'linhas' | 'humanizada'
+type Modo = 'planta' | '3d'
 
 function ouvirEndereco(avisar: () => void) {
   window.addEventListener('hashchange', avisar)
   return () => window.removeEventListener('hashchange', avisar)
 }
 
-function ouvirTela(avisar: () => void) {
-  const media = window.matchMedia(LARGO)
-  media.addEventListener('change', avisar)
-  return () => media.removeEventListener('change', avisar)
+const botao = 'whitespace-nowrap rounded px-3 py-1.5 text-sm font-medium transition-colors'
+const ligado = 'bg-primary text-primary-foreground'
+const desligado = 'text-muted-foreground hover:bg-accent'
+
+/** One sheet on screen, scrolled when it is taller than its place */
+function Folhinha({ folha, rotulo, testid }: { folha: Folha; rotulo: string; testid: string }) {
+  const t = useTranslations('Loteamento')
+  const lugar = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    lugar.current?.replaceChildren(...(folha.canvas ? [folha.canvas] : []))
+  }, [folha])
+
+  return (
+    <div
+      role="img"
+      aria-label={rotulo}
+      data-testid={testid}
+      data-estado={folha.estado}
+      className="relative min-h-0 flex-1 overflow-auto rounded-md bg-muted"
+    >
+      <div ref={lugar} />
+      {folha.estado !== 'pronta' && (
+        <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-muted-foreground">
+          {t(folha.estado === 'montando' ? 'loading' : 'noWebGL')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Quadro({ titulo, acoes, children }: { titulo: string; acoes: ReactNode; children: ReactNode }) {
+  return (
+    <figure className="flex min-h-0 flex-col gap-2 rounded-lg border border-border bg-card p-2">
+      <figcaption className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-foreground">{titulo}</span>
+        <span className="flex items-center gap-2">{acoes}</span>
+      </figcaption>
+      {children}
+    </figure>
+  )
 }
 
 export function LoteamentoView() {
@@ -36,65 +74,53 @@ export function LoteamentoView() {
     () => window.location.hash,
     () => null
   )
-  const deitado = useSyncExternalStore(
-    ouvirTela,
-    () => window.matchMedia(LARGO).matches,
-    () => true
-  )
   const dados = useMemo(() => (endereco === null ? null : lerLoteamento(endereco)), [endereco])
+  const textos = useTextosDoCartaz(dados)
+  const desenhoEmLinhas = useRef<HTMLDivElement>(null)
+  const linhas = useFolhaEmLinhas(dados, textos.linhas, desenhoEmLinhas)
+  const humanizada = useFolhaHumanizada(dados, textos.humanizada)
   const [vista, setVista] = useState<Vista>('ambos')
-  const [gerando, setGerando] = useState(false)
-  const [editando, setEditando] = useState(false)
   const [modo, setModo] = useState<Modo>('planta')
-  const paraBaixar = useRef<HTMLDivElement>(null)
+  const [editando, setEditando] = useState(false)
   const maquete = useRef<MaqueteHandle>(null)
 
   if (!dados) return <div className="fixed inset-0 bg-background" />
 
-  async function baixar() {
-    if (!dados) return
-    setGerando(true)
+  /** A sheet as it is on screen, as a picture */
+  async function baixarFolha(folha: Folha, nome: string) {
     try {
-      // let the button show that it is working before the pictures are drawn
-      await new Promise((pronto) => setTimeout(pronto, 50))
-      const svg = paraBaixar.current?.querySelector('svg')
-      let depois: Parameters<typeof montarImagem>[0]['depois']
-      if (vista !== 'antes') {
-        if (modo === 'planta') {
-          const linhas = maquete.current?.linhas()
-          if (linhas) depois = { tipo: 'planta', rotulo: t('afterPlan'), linhas }
-        } else {
-          const fotos = maquete.current?.fotografar(FOTOS)
-          if (fotos) {
-            const legendas = FOTOS.slice(1).map((foto) =>
-              foto.porDentro ? t('inside') : t(`views.${foto.vista}`)
-            )
-            depois = { tipo: '3d', rotulo: t('after'), fotos, legendas }
-          }
-        }
-        if (!depois) throw new Error('the drawing is not ready')
-      }
-      const png = await montarImagem({
-        nome: dados.nome,
-        local: dados.local,
-        nota: t('notToScale'),
-        antes: vista !== 'depois' && svg ? { rotulo: t('before'), svg } : undefined,
-        depois
-      })
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(png)
-      link.download = `loteamento-${vista === 'ambos' ? 'antes-e-depois' : vista}.png`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      if (!folha.canvas) throw new Error('the drawing is not ready')
+      await salvar(folha.canvas, `${nome}.png`)
     } catch {
       toast.error(t('downloadError'))
-    } finally {
-      setGerando(false)
     }
   }
 
-  // alone, or on a tall screen, the drawing is shown up close and dragged around
-  const larguraDoDesenho = vista === 'antes' ? (deitado ? '250%' : '100%') : deitado ? '100%' : '260%'
+  async function baixar3d() {
+    if (!dados) return
+    try {
+      const fotos = maquete.current?.fotografar(FOTOS)
+      if (!fotos) throw new Error('the 3D is not ready')
+      const imagem = montarImagem({
+        nome: dados.nome,
+        local: dados.local,
+        rotulo: t('model'),
+        nota: t('sheet.note'),
+        fotos,
+        legendas: FOTOS.slice(1).map((foto) => (foto.porDentro ? t('inside') : t(`views.${foto.vista}`)))
+      })
+      await salvar(imagem, 'loteamento-3d.png')
+    } catch {
+      toast.error(t('downloadError'))
+    }
+  }
+
+  const botaoDaFolha = (folha: Folha, nome: string, rotulo: string) => (
+    <Button size="sm" onClick={() => baixarFolha(folha, nome)} disabled={folha.estado !== 'pronta'} aria-label={rotulo}>
+      <Download className="h-4 w-4" />
+      {t('download')}
+    </Button>
+  )
 
   return (
     <div className="fixed inset-0 flex flex-col bg-background">
@@ -109,80 +135,85 @@ export function LoteamentoView() {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-sm font-semibold text-foreground">{dados.nome}</h1>
-          <p className="truncate text-xs text-muted-foreground">
-            {[dados.local, t('notToScale')].filter(Boolean).join(' · ')}
-          </p>
+          <p className="truncate text-xs text-muted-foreground">{dados.local}</p>
         </div>
         <div role="group" className="flex rounded-md border border-border p-0.5">
-          {(['ambos', 'antes', 'depois'] as const).map((opcao) => (
+          {(['ambos', 'linhas', 'humanizada'] as const).map((opcao) => (
             <button
               key={opcao}
               type="button"
               aria-pressed={vista === opcao}
               onClick={() => setVista(opcao)}
-              className={cn(
-                'whitespace-nowrap rounded px-3 py-1.5 text-sm font-medium transition-colors',
-                vista === opcao
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-accent'
-              )}
+              className={cn(botao, vista === opcao ? ligado : desligado)}
             >
-              {t(opcao === 'ambos' ? 'both' : opcao === 'antes' ? 'before' : 'after')}
+              {t(opcao === 'ambos' ? 'both' : opcao === 'linhas' ? 'line' : 'humanized')}
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => setEditando(true)}>
-            <Pencil className="h-4 w-4" />
-            {t('edit')}
-          </Button>
-          <Button size="sm" onClick={baixar} disabled={gerando}>
-            <Download className="h-4 w-4" />
-            {t('download')}
-          </Button>
-        </div>
+        <Button size="sm" variant="outline" onClick={() => setEditando(true)}>
+          <Pencil className="h-4 w-4" />
+          {t('edit')}
+        </Button>
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col gap-2 p-2">
-        {vista !== 'depois' && (
-          <figure
-            className={cn(
-              'flex min-h-0 flex-col rounded-lg border border-border bg-card p-2',
-              vista === 'antes' ? 'flex-1' : 'max-h-[40%] shrink-0'
-            )}
-          >
-            <figcaption className="pb-1 text-xs font-semibold text-foreground">{t('before')}</figcaption>
-            <div className="min-h-0 flex-1 overflow-auto">
-              <PlantaTecnica
-                dados={dados}
-                // in the pair it lies down; alone it follows the screen
-                deitado={vista === 'ambos' || deitado}
-                id="tela-antes"
-                role="img"
-                aria-label={t('before')}
-                className="block"
-                style={{ width: larguraDoDesenho, height: 'auto' }}
-              />
-            </div>
-          </figure>
+      <main
+        data-lotes={dados.lotes}
+        className={cn(
+          'grid min-h-0 flex-1 gap-2 p-2',
+          vista === 'ambos' ? 'grid-rows-2 landscape:grid-cols-2 landscape:grid-rows-1' : 'grid-rows-1'
         )}
-        {/* kept while hidden, so the 3D is not built again on every switch */}
-        <figure
-          className={cn(
-            'min-h-0 flex-1 flex-col rounded-lg border border-border bg-card p-2',
-            vista === 'antes' ? 'hidden' : 'flex'
-          )}
-        >
-          <figcaption className="pb-1 text-xs font-semibold text-foreground">{t('after')}</figcaption>
-          <Maquete ref={maquete} dados={dados} rotulo={t('after')} modo={modo} mudarModo={setModo} />
-        </figure>
+      >
+        {vista !== 'humanizada' && (
+          <Quadro
+            titulo={t('line')}
+            acoes={botaoDaFolha(linhas, 'planta-2d', t('downloadLine'))}
+          >
+            <Folhinha folha={linhas} rotulo={t('line')} testid="folha-linhas" />
+          </Quadro>
+        )}
+        {vista !== 'linhas' && (
+          <Quadro
+            titulo={t('humanized')}
+            acoes={
+              <>
+                <span role="group" className="flex rounded-md border border-border p-0.5">
+                  {(['planta', '3d'] as const).map((opcao) => (
+                    <button
+                      key={opcao}
+                      type="button"
+                      aria-pressed={modo === opcao}
+                      onClick={() => setModo(opcao)}
+                      className={cn('rounded px-2 py-1 text-xs font-medium', modo === opcao ? ligado : desligado)}
+                    >
+                      {opcao === 'planta' ? '2D' : t('model')}
+                    </button>
+                  ))}
+                </span>
+                {modo === 'planta' ? (
+                  botaoDaFolha(humanizada, 'planta-2d-humanizada', t('downloadHumanized'))
+                ) : (
+                  <Button size="sm" onClick={baixar3d} aria-label={t('download3d')}>
+                    <Download className="h-4 w-4" />
+                    {t('download')}
+                  </Button>
+                )}
+              </>
+            }
+          >
+            {modo === 'planta' ? (
+              <Folhinha folha={humanizada} rotulo={t('humanized')} testid="folha-humanizada" />
+            ) : (
+              <Maquete ref={maquete} dados={dados} rotulo={t('model')} />
+            )}
+          </Quadro>
+        )}
       </main>
 
       <EditorLoteamento dados={dados} aberto={editando} mudar={setEditando} />
 
-      {/* the drawing as it goes into the downloaded picture: always lying down */}
-      <div className="hidden" ref={paraBaixar}>
-        <PlantaTecnica dados={dados} deitado id="foto-antes" />
+      {/* the line drawing, kept here to be drawn into its sheet */}
+      <div className="hidden" data-testid="desenho" ref={desenhoEmLinhas}>
+        <PlantaTecnica dados={dados} deitado={false} id="folha-em-linhas" />
       </div>
     </div>
   )

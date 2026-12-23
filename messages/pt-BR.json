@@ -420,14 +420,11 @@
     }
   },
   "Loteamento": {
-    "both": "Antes e depois",
-    "before": "Antes",
-    "after": "Depois",
-    "download": "Baixar imagem",
+    "both": "Lado a lado",
+    "download": "Imagem",
     "downloadError": "Não deu para gerar a imagem",
-    "notToScale": "Arte ilustrativa, sem escala",
-    "loading": "Montando o 3D…",
-    "noWebGL": "Este aparelho não conseguiu mostrar o 3D",
+    "loading": "Montando a planta…",
+    "noWebGL": "Este aparelho não conseguiu montar esta vista",
     "inside": "Ver por dentro",
     "views": {
       "geral": "Visão geral",
@@ -455,26 +452,33 @@
       "ateGuarita": "Da estrada até a guarita (m)",
       "area": "Área total (m²)"
     },
-    "plan": "Planta humanizada 2D",
     "model": "3D",
-    "afterPlan": "Depois: planta humanizada 2D",
-    "parts": {
-      "title": "Parte {n} de {total}",
-      "map": "O terreno inteiro: onde fica cada parte",
-      "entrance": "entrada",
-      "shops": "área comercial",
-      "leisure": "lazer",
-      "lots": "lotes {from} a {to}",
-      "lot": "lote {from}",
-      "square": "praça"
-    },
-    "areas": {
-      "parking": "Estacionamento",
-      "shops": "Área comercial",
+    "line": "Planta 2D",
+    "humanized": "2D humanizada",
+    "downloadLine": "Baixar imagem da planta 2D",
+    "downloadHumanized": "Baixar imagem da planta 2D humanizada",
+    "download3d": "Baixar imagem do 3D",
+    "sheet": {
+      "linePlan": "Planta 2D",
+      "humanizedPlan": "Planta 2D humanizada",
+      "areaThousands": "Área de {value} mil m²",
+      "area": "Área de {value} m²",
+      "squareAtEnd": "Praça de lazer + playground perto do final dos lotes",
+      "square": "Praça de Lazer",
+      "playground": "Playground",
+      "sandCourts": "Quadras de Areia",
+      "gathering": "Área de Convivência",
+      "street": "Rua principal à esquerda",
+      "toGate": "Espaço de {meters} m até a guarita",
+      "parking": "Estacionamento à esquerda",
+      "lots": "Lotes {front}x{depth}",
+      "lotArea": "({area} m²)",
+      "courts": "Duas Quadras de Areia",
+      "deck": "Deck com Churrasqueira",
       "gate": "Guarita",
-      "deck": "Deck e churrasqueiras",
-      "courts": "Quadras de areia",
-      "square": "Praça e playground"
+      "gateControl": "Controle de acesso",
+      "shops": "Área comercial em fileira única à direita",
+      "note": "arte ilustrativa, sem escala"
     }
   }
 }

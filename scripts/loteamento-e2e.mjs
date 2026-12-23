@@ -1,6 +1,6 @@
 // Uses the built site (`bun run build` first) to check /loteamento in a real
-// browser: the drawing, the humanized plan and the 3D come from the address, the
-// views and the roof switch work, and the download gives one picture.
+// browser: the two sheets and the 3D come from the address, the views and the
+// roof switch work, and each sheet downloads as a picture.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -47,60 +47,68 @@ try {
     await page.goto(`${BASE}/loteamento${PROJECT}`)
     await page.getByRole('heading', { name: 'Projeto de Teste' }).waitFor()
 
-    const before = page.getByRole('img', { name: 'Antes', exact: true })
-    assert.equal(await before.locator('text', { hasText: /^40$/ }).count(), 1, `${view}: lot 40`)
-    assert.equal(await before.locator('text', { hasText: /^41$/ }).count(), 0, `${view}: no lot 41`)
+    const lots = page.getByTestId('desenho').locator('text')
+    assert.equal(await lots.filter({ hasText: /^40$/ }).count(), 1, `${view}: lot 40`)
+    assert.equal(await lots.filter({ hasText: /^41$/ }).count(), 0, `${view}: no lot 41`)
 
-    const after = page.getByRole('img', { name: 'Depois', exact: true })
-    await page.locator('[data-estado="pronta"]').waitFor()
-    assert.equal(await after.getAttribute('data-lotes'), '40', `${view}: 40 lots`)
-    // the humanized plan is what shows first: a map and three parts
-    const rows = page.locator('[data-testid="planta2d"] canvas')
-    assert.equal(await rows.count(), 4, `${view}: the humanized plan`)
-    const box = await rows.first().boundingBox()
-    assert.ok(box.width > 200 && box.height > 30, `${view}: the plan is shown`)
+    const sheet = (name) => page.locator(`[data-testid="folha-${name}"][data-estado="pronta"]`)
+    for (const name of ['linhas', 'humanizada']) {
+      await sheet(name).waitFor()
+      const size = await sheet(name)
+        .locator('canvas')
+        .evaluate((canvas) => [canvas.width, canvas.height, canvas.getBoundingClientRect().width])
+      assert.deepEqual(size.slice(0, 2), [2080, 3000], `${view}: the ${name} sheet`)
+      assert.ok(size[2] > 200, `${view}: the ${name} sheet is shown`)
+    }
 
-    const save = async (width, minHeight) => {
-      const [download] = await Promise.all([
+    const download = async (button) => {
+      const [file] = await Promise.all([
         page.waitForEvent('download', { timeout: LONG }),
-        page.getByRole('button', { name: 'Baixar imagem' }).click()
+        page.getByRole('button', { name: button, exact: true }).click()
       ])
-      const png = await readFile(await download.path())
+      return readFile(await file.path())
+    }
+    const picture = async (button, width, minHeight) => {
+      const png = await download(button)
       assert.equal(png.subarray(1, 4).toString(), 'PNG', `${view}: a PNG`)
       assert.equal(png.readUInt32BE(16), width, `${view}: picture width`)
       assert.ok(png.readUInt32BE(20) > minHeight, `${view}: picture height`)
-      assert.ok(png.length > 500_000, `${view}: the picture is not empty`)
+      assert.ok(png.length > 100_000, `${view}: the picture is not empty`)
     }
-    // the drawing, the map and the three parts of the plan
-    await save(2400, 1400)
+    await picture('Baixar imagem da planta 2D', 2080, 2999)
+    await picture('Baixar imagem da planta 2D humanizada', 2080, 2999)
 
     // the 3D takes long without a graphics card: one screen is enough for it
     if (viewport.width > 1000) {
       await page.getByRole('button', { name: '3D', exact: true }).click()
-      const canvas = await page.locator('[data-estado="pronta"] canvas:visible').first().boundingBox()
+      await page.locator('[data-testid="maquete3d"][data-estado="pronta"]').waitFor()
+      const canvas = await page.locator('[data-testid="maquete3d"] canvas').boundingBox()
       assert.ok(canvas.width > 200 && canvas.height > 150, `${view}: the 3D is shown`)
       await page.getByRole('button', { name: 'Lotes', exact: true }).click()
       await page.getByRole('button', { name: 'Ver por dentro' }).click()
-      // the drawing, the overview and two rows of close-ups
-      await save(1680, 2000)
-      await page.getByRole('button', { name: 'Planta humanizada 2D', exact: true }).click()
+      // the overview and two rows of close-ups
+      await picture('Baixar imagem do 3D', 1680, 1500)
+      await page.getByRole('button', { name: '2D', exact: true }).click()
+      await sheet('humanizada').waitFor()
     }
 
-    await page.getByRole('button', { name: 'Antes', exact: true }).click()
-    assert.equal(await page.getByRole('img').count(), 1, `${view}: only the drawing`)
-    await page.getByRole('button', { name: 'Depois', exact: true }).click()
-    assert.equal(await before.count(), 0, `${view}: only the after side`)
-    assert.equal(await rows.count(), 4, `${view}: the plan is still there`)
+    await page.getByRole('button', { name: 'Planta 2D', exact: true }).click()
+    assert.equal(await page.getByRole('img').count(), 1, `${view}: only the line sheet`)
+    await page.getByRole('button', { name: '2D humanizada', exact: true }).click()
+    assert.equal(await page.getByTestId('folha-linhas').count(), 0, `${view}: only the humanized sheet`)
+    await sheet('humanizada').waitFor()
 
     // the template: another number of lots goes into the address and redraws both
+    await page.getByRole('button', { name: 'Lado a lado', exact: true }).click()
     await page.getByRole('button', { name: 'Editar' }).click()
     await page.getByLabel('Número de lotes').fill('20')
     await page.getByRole('button', { name: 'Aplicar' }).click()
-    await page.locator('[data-lotes="20"][data-estado="pronta"]').waitFor()
+    await page.locator('main[data-lotes="20"]').waitFor()
+    await sheet('linhas').waitFor()
+    await sheet('humanizada').waitFor()
     assert.match(page.url(), /lotes=20/, `${view}: the address holds the project`)
-    await page.getByRole('button', { name: 'Antes', exact: true }).click()
-    assert.equal(await before.locator('text', { hasText: /^20$/ }).count(), 1, `${view}: lot 20`)
-    assert.equal(await before.locator('text', { hasText: /^21$/ }).count(), 0, `${view}: no lot 21`)
+    assert.equal(await lots.filter({ hasText: /^20$/ }).count(), 1, `${view}: lot 20`)
+    assert.equal(await lots.filter({ hasText: /^21$/ }).count(), 0, `${view}: no lot 21`)
 
     assert.deepEqual(errors, [], `${view}: no page errors`)
     await context.close()

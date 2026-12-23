@@ -79,67 +79,6 @@ export function escreverLoteamento(dados: Loteamento): string {
   return `#${campos.toString()}`
 }
 
-/** Width of the drawing, across the land, in drawing units. */
-export const LARGURA = 150
-
-export const FAIXAS = {
-  muroEsquerdo: 16,
-  calcadaEsquerda: 18,
-  rua: 24,
-  calcadaDireita: 46,
-  lotes: 50,
-  muroDireito: 130,
-  fim: 132
-}
-
-/** Depth of one lot along the drawing, in drawing units (not to scale). */
-export const PASSO_LOTE = 9.6
-
-export interface Lote {
-  numero: number
-  v0: number
-  v1: number
-}
-
-export interface Medidas {
-  /** end of the public road and its sidewalk, start of the land */
-  inicio: number
-  guarita: number
-  lazer: number
-  primeiroLote: number
-  fimDosLotes: number
-  fimDaPraca: number
-  /** length of the whole drawing */
-  comprimento: number
-  lotes: Lote[]
-}
-
-/** Where each part sits along the land, measured from the public road. */
-export function medidas(dados: Loteamento): Medidas {
-  const inicio = 26
-  // the stretch before the gatehouse is drawn shorter than it is
-  const guarita = inicio + Math.min(150, Math.max(90, dados.ateGuarita * 0.75))
-  const lazer = guarita + 20
-  const primeiroLote = lazer + 68
-  const lotes = Array.from({ length: dados.lotes }, (_, i) => ({
-    numero: i + 1,
-    v0: primeiroLote + i * PASSO_LOTE,
-    v1: primeiroLote + (i + 1) * PASSO_LOTE
-  }))
-  const fimDosLotes = primeiroLote + dados.lotes * PASSO_LOTE
-  const fimDaPraca = fimDosLotes + 76
-  return {
-    inicio,
-    guarita,
-    lazer,
-    primeiroLote,
-    fimDosLotes,
-    fimDaPraca,
-    comprimento: fimDaPraca + 36,
-    lotes
-  }
-}
-
 export function areaDoLote(dados: Loteamento): number {
   return dados.frente * dados.profundidade
 }

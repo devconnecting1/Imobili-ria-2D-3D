@@ -420,14 +420,11 @@
     }
   },
   "Loteamento": {
-    "both": "前後對比",
-    "before": "之前",
-    "after": "之後",
-    "download": "下載圖片",
+    "both": "並排檢視",
+    "download": "圖片",
     "downloadError": "無法產生圖片",
-    "notToScale": "示意圖，未按比例",
-    "loading": "正在產生 3D…",
-    "noWebGL": "此裝置無法顯示 3D",
+    "loading": "正在產生平面圖…",
+    "noWebGL": "此裝置無法產生這個畫面",
     "inside": "查看室內",
     "views": {
       "geral": "全景",
@@ -455,26 +452,33 @@
       "ateGuarita": "道路到警衛室（公尺）",
       "area": "總面積（平方公尺）"
     },
-    "plan": "2D 彩色平面圖",
     "model": "3D",
-    "afterPlan": "之後：2D 彩色平面圖",
-    "parts": {
-      "title": "第 {n} 部分（共 {total} 部分）",
-      "map": "整塊土地：各部分位置",
-      "entrance": "入口",
-      "shops": "商業區",
-      "leisure": "休閒區",
-      "lots": "{from} 至 {to} 號地塊",
-      "lot": "{from} 號地塊",
-      "square": "廣場"
-    },
-    "areas": {
-      "parking": "停車場",
-      "shops": "商業區",
-      "gate": "警衛室",
+    "line": "2D 平面圖",
+    "humanized": "2D 彩色圖",
+    "downloadLine": "下載 2D 平面圖圖片",
+    "downloadHumanized": "下載 2D 彩色平面圖圖片",
+    "download3d": "下載 3D 圖片",
+    "sheet": {
+      "linePlan": "2D 平面圖",
+      "humanizedPlan": "2D 彩色平面圖",
+      "areaThousands": "占地 {value} 千平方公尺",
+      "area": "占地 {value} 平方公尺",
+      "squareAtEnd": "地塊盡頭附近的休閒廣場和遊樂場",
+      "square": "休閒廣場",
+      "playground": "遊樂場",
+      "sandCourts": "沙地球場",
+      "gathering": "休憩區",
+      "street": "左側主要道路",
+      "toGate": "距警衛室 {meters} 公尺",
+      "parking": "左側停車場",
+      "lots": "地塊 {front}x{depth}",
+      "lotArea": "（{area} 平方公尺）",
+      "courts": "兩座沙地球場",
       "deck": "烤肉露台",
-      "courts": "沙地球場",
-      "square": "廣場和遊樂場"
+      "gate": "警衛室",
+      "gateControl": "門禁管制",
+      "shops": "右側單排商業區",
+      "note": "示意圖，未按比例"
     }
   }
 }

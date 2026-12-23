@@ -1,29 +1,27 @@
 # Land developments (`/loteamento`)
 
-A page that shows one development twice: as a line drawing (before) and as a
-humanized 2D plan (after), seen straight from above, with a switch to 3D. Both
-"after" views are drawn by the app itself with its own models: the ready-made
-houses from `docs/TEMPLATES.md` (walls, doors, windows, furniture and floors),
-its furniture outdoors, its shopfronts, plus outdoor models made in code
-(streets, walls, gatehouse, courts, playground, trees, palms, cars).
+A page that shows one development as two sheets, laid out alike: a 2D line
+drawing and a humanized 2D plan, seen straight from above. Both stand upright,
+with the public road at the bottom and the square at the top, the way sellers
+pass these around, with a title, names in boxes around the land and a note that
+it is not to scale. The app draws both itself: the line drawing as SVG, the
+humanized plan from its own 3D models (cars, shop fronts and furniture, gatehouse,
+courts, deck, playground, trees and palms). "3D" next to the humanized plan shows
+the development to scale, with houses on some lots.
 
-- The humanized plan has the roofs off, so rooms and furniture show. It is cut
-  into three rows of the same length, never through a lot, so that a long land
-  stays readable. A small map of the whole land comes first, and each row has a
-  heading with its part number and what is in it.
-  Names of the areas and the lot sizes are written over it. Each shop shows its
-  own floor, furniture and awning, and the gatehouse its desk.
+- "Download picture" saves the sheet as a PNG (2080 x 3000). In 3D, the
+  download holds the overview and four close-ups (1680 px).
 - In 3D: drag to turn, pinch or scroll to get closer. Five views: overview,
   entrance, leisure, lots and square. "See inside" takes the roofs off.
-- "Download picture" saves a PNG with the drawing and what "after" shows: the
-  humanized plan (2400 px wide) or the 3D overview and four close-ups (1680 px).
-  With only "before" or "after" on screen, the picture holds just that.
 
 The layout is for a long, narrow development: the public road at one end, one
-access street along one side, parking and shops up to the gatehouse, a deck and
-sand courts, one row of numbered lots and a square at the far end. The drawing is
-not to scale. In 3D lots keep their real width and depth, and houses stand on a
-few of them when the lot is at least 10 m wide and 18 m deep.
+access street along the left, a narrower front with six parking spaces and a
+single row of shops under a curved roof, a lawn and the gatehouse with its
+barrier, then a deck with barbecue, two sand courts, one row of numbered lots and
+a square with a playground at the far end. On the sheets the long stretches are
+made short, so lots are thin strips; in 3D they keep their real width and depth,
+and houses stand on a few of them when the lot is at least 10 m wide and 18 m
+deep.
 
 ## Someone's own project
 
@@ -54,7 +52,9 @@ Another layout needs its own drawing next to this one.
 
 | File | What |
 | --- | --- |
-| `lib/loteamento/linear.ts` | the data and the positions on the drawing |
-| `lib/loteamento/metros.ts` | the same development in metres |
-| `src/three/loteamento/` | the 3D scene, its models and camera views |
-| `components/loteamento/` | the page, the drawing and the downloaded picture |
+| `lib/loteamento/linear.ts` | the data and how it is kept in the link |
+| `lib/loteamento/cartaz.ts` | where each thing goes on the sheets |
+| `lib/loteamento/metros.ts` | the same development to scale, for the 3D |
+| `src/three/loteamento/cartaz.ts` | the humanized plan's scene and its top view |
+| `src/three/loteamento/cena.ts` | the 3D scene to scale and its camera views |
+| `components/loteamento/` | the page, the line drawing, the title and names, and the downloads |
