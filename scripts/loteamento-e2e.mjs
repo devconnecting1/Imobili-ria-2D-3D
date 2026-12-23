@@ -76,12 +76,12 @@ try {
       assert.ok(png.readUInt32BE(20) > minHeight, `${view}: picture height`)
       assert.ok(png.length > 100_000, `${view}: the picture is not empty`)
     }
-    const pdf = async (button) => {
+    const pdf = async (button, minSize = 100_000) => {
       const file = await download(button)
       assert.equal(file.subarray(0, 4).toString(), '%PDF', `${view}: a PDF`)
       const pages = file.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []
       assert.equal(pages.length, 1, `${view}: the whole sheet on one page`)
-      assert.ok(file.length > 100_000, `${view}: the PDF is not empty`)
+      assert.ok(file.length > minSize, `${view}: the PDF is not empty (${file.length} bytes)`)
     }
     // to scale first: a long, narrow page, 40 lots of 10 m one after the other
     for (const name of ['linhas', 'humanizada']) {
@@ -90,7 +90,8 @@ try {
       assert.ok(height > width * 5, `${view}: the ${name} page is long and narrow`)
     }
     await picture('Baixar imagem da planta 2D', 1380, 7000)
-    await pdf('Baixar PDF da planta 2D')
+    // lines and letters drawn by the PDF itself: a small file with a whole page in it
+    await pdf('Baixar PDF da planta 2D', 20_000)
     // the humanized files are drawn again, sharper: one screen is enough for them
     if (viewport.width > 1000) {
       await picture('Baixar imagem da planta 2D humanizada', 1380, 7000)
