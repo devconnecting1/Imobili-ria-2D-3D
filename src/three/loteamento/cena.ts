@@ -185,8 +185,9 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
   // shops and their parking before the gatehouse
   const { comercio } = planta
   const fundoDoComercio = faixaLotes.x1 - 0.2
-  const frenteDoComercio = Math.max(faixaLotes.x0 + 8, fundoDoComercio - 12)
-  if (comercio.z1 - comercio.z0 >= 14) {
+  const frenteDoComercio = Math.max(faixaLotes.x0 + 6, fundoDoComercio - 12)
+  // a narrow or short stretch has no room for shops and their parking
+  if (comercio.z1 - comercio.z0 >= 14 && fundoDoComercio - frenteDoComercio >= 7) {
     modelos.comercio(m, frenteDoComercio, fundoDoComercio, comercio.z0, comercio.z1)
     m.chao(asfalto, faixaLotes.x0, comercio.z0, frenteDoComercio, comercio.z1, 0.04)
     for (let z = comercio.z0 + 0.4; z <= comercio.z1; z += 3) {
@@ -369,8 +370,9 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
     const x = lado < 0 ? -3 - r() * r() * 55 : largura + 3 + r() * r() * 55
     return [x, r() * (comprimento + 30)] as const
   }
-  for (let i = 0; i < comprimento * 0.9; i++) arbusto(...fora(), 1.2)
-  for (let i = 0; i < comprimento * 0.12; i++) {
+  // capped, so a very long land does not weigh down a phone
+  for (let i = 0; i < Math.min(600, comprimento * 0.9); i++) arbusto(...fora(), 1.2)
+  for (let i = 0; i < Math.min(90, comprimento * 0.12); i++) {
     const [x, z] = fora()
     if (i % 3) coqueiro(x, z)
     else plantar(x, z)
