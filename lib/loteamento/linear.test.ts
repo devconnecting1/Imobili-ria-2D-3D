@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EXEMPLO, areaDoLote, formatar, lerLoteamento, medidas } from './linear'
+import { EXEMPLO, areaDoLote, escreverLoteamento, formatar, lerLoteamento, medidas } from './linear'
 
 test('lots are numbered from 1 with no gaps and do not overlap', () => {
   for (const lotes of [1, 28, 40, 100]) {
@@ -42,4 +42,9 @@ test('without a name, or with bad numbers, the drawing still works', () => {
 test('areas are written the Brazilian way', () => {
   assert.equal(formatar(300), '300,00')
   assert.equal(formatar(24000, 0), '24.000')
+})
+
+test('writes a project that reads back the same', () => {
+  const outro = { ...EXEMPLO, nome: 'Vila das Palmeiras', lotes: 52, frente: 12.5, area: 0 }
+  assert.deepEqual(lerLoteamento(escreverLoteamento(outro)), outro)
 })

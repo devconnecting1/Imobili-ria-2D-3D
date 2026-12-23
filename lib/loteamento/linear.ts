@@ -64,6 +64,21 @@ export function lerLoteamento(hash: string): Loteamento {
   }
 }
 
+/** The part of the address (after `#`) that reads back as this project. */
+export function escreverLoteamento(dados: Loteamento): string {
+  const campos = new URLSearchParams({
+    nome: dados.nome,
+    local: dados.local,
+    entrada: dados.entrada,
+    lotes: String(dados.lotes),
+    frente: String(dados.frente),
+    prof: String(dados.profundidade),
+    guarita: String(dados.ateGuarita)
+  })
+  if (dados.area > 0) campos.set('area', String(dados.area))
+  return `#${campos.toString()}`
+}
+
 /** Width of the drawing, across the land, in drawing units. */
 export const LARGURA = 150
 

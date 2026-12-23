@@ -1,35 +1,38 @@
-import { describe, expect, test } from 'bun:test'
+import test from 'node:test'
+import assert from 'node:assert/strict'
 import { EXEMPLO, lerLoteamento } from './linear'
 import { casaDoLote, plantaEmMetros } from './metros'
 
-describe('plantaEmMetros', () => {
-  test('keeps the lots at their real size, one after the other', () => {
-    const planta = plantaEmMetros(lerLoteamento('#nome=Teste&lotes=40&frente=10&prof=30&guarita=160'))
-    expect(planta.lotes).toHaveLength(40)
-    expect(planta.lotes.map((l) => l.numero)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1))
-    for (const [i, lote] of planta.lotes.entries()) {
-      expect(lote.z1 - lote.z0).toBeCloseTo(10)
-      if (i) expect(lote.z0).toBeCloseTo(planta.lotes[i - 1].z1)
-    }
-    expect(planta.faixaLotes.x1 - planta.faixaLotes.x0).toBe(30)
-    expect(planta.guarita).toBe(160)
-  })
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`)
 
-  test('orders the areas from the public road to the square without overlap', () => {
-    const planta = plantaEmMetros(EXEMPLO)
-    expect(planta.comercio.z1).toBeLessThan(planta.guarita)
-    expect(planta.guarita).toBeLessThan(planta.deck.z0)
-    expect(planta.deck.z1).toBeLessThan(planta.lazer.z0)
-    expect(planta.lazer.z1).toBeLessThan(planta.lotes[0].z0)
-    expect(planta.lotes.at(-1)!.z1).toBeLessThan(planta.praca.z0)
-    expect(planta.praca.z1).toBeLessThan(planta.comprimento)
-  })
+test('keeps the lots at their real size, one after the other', () => {
+  const planta = plantaEmMetros(lerLoteamento('#nome=Teste&lotes=40&frente=10&prof=30&guarita=160'))
+  assert.deepEqual(
+    planta.lotes.map((l) => l.numero),
+    Array.from({ length: 40 }, (_, i) => i + 1)
+  )
+  for (const [i, lote] of planta.lotes.entries()) {
+    near(lote.z1 - lote.z0, 10)
+    if (i) near(lote.z0, planta.lotes[i - 1].z1)
+  }
+  assert.equal(planta.faixaLotes.x1 - planta.faixaLotes.x0, 30)
+  assert.equal(planta.guarita, 160)
+})
 
-  test('puts houses on a few lots only, and none on a lot too small for them', () => {
-    const casas = Array.from({ length: 40 }, (_, i) => casaDoLote(i)).filter((c) => c !== null)
-    expect(casas).toHaveLength(12)
-    expect(new Set(casas)).toEqual(new Set([0, 1, 2]))
-    const pequeno = plantaEmMetros(lerLoteamento('#nome=Teste&frente=8&prof=20'))
-    expect(pequeno.lotes.every((l) => l.casa === null)).toBe(true)
-  })
+test('orders the areas from the public road to the square without overlap', () => {
+  const planta = plantaEmMetros(EXEMPLO)
+  assert.ok(planta.comercio.z1 < planta.guarita)
+  assert.ok(planta.guarita < planta.deck.z0)
+  assert.ok(planta.deck.z1 < planta.lazer.z0)
+  assert.ok(planta.lazer.z1 < planta.lotes[0].z0)
+  assert.ok(planta.lotes.at(-1)!.z1 < planta.praca.z0)
+  assert.ok(planta.praca.z1 < planta.comprimento)
+})
+
+test('puts houses on a few lots only, and none on a lot too small for them', () => {
+  const casas = Array.from({ length: 40 }, (_, i) => casaDoLote(i)).filter((c) => c !== null)
+  assert.equal(casas.length, 12)
+  assert.deepEqual(new Set(casas), new Set([0, 1, 2]))
+  const pequeno = plantaEmMetros(lerLoteamento('#nome=Teste&frente=8&prof=20'))
+  assert.ok(pequeno.lotes.every((l) => l.casa === null))
 })
