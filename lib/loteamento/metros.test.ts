@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { EXEMPLO, lerLoteamento } from './linear'
+import { casaDoLote, plantaEmMetros } from './metros'
+
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`)
+
+test('keeps the lots at their real size, one after the other', () => {
+  const planta = plantaEmMetros(lerLoteamento('#nome=Teste&lotes=40&frente=10&prof=30&guarita=160'))
+  assert.deepEqual(
+    planta.lotes.map((l) => l.numero),
+    Array.from({ length: 40 }, (_, i) => i + 1)
+  )
+  for (const [i, lote] of planta.lotes.entries()) {
+    near(lote.z1 - lote.z0, 10)
+    if (i) near(lote.z0, planta.lotes[i - 1].z1)
+  }
+  assert.equal(planta.faixaLotes.x1 - planta.faixaLotes.x0, 30)
+  assert.equal(planta.guarita, 160)
+})
+
+test('orders the areas from the public road to the square without overlap', () => {
+  const planta = plantaEmMetros(EXEMPLO)
+  assert.ok(planta.comercio.z1 < planta.guarita)
+  assert.ok(planta.guarita < planta.deck.z0)
+  assert.ok(planta.deck.z1 < planta.lazer.z0)
+  assert.ok(planta.lazer.z1 < planta.lotes[0].z0)
+  assert.ok(planta.lotes.at(-1)!.z1 < planta.praca.z0)
+  assert.ok(planta.praca.z1 < planta.comprimento)
+})
+
+test('puts houses on a few lots only, and none on a lot too small for them', () => {
+  const casas = Array.from({ length: 40 }, (_, i) => casaDoLote(i)).filter((c) => c !== null)
+  assert.equal(casas.length, 12)
+  assert.deepEqual(new Set(casas), new Set([0, 1, 2]))
+  const pequeno = plantaEmMetros(lerLoteamento('#nome=Teste&frente=8&prof=20'))
+  assert.ok(pequeno.lotes.every((l) => l.casa === null))
+})

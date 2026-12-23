@@ -8,6 +8,7 @@ import {
   type ApartmentTemplate,
   type TemplateCategory
 } from '@/lib/apartment-templates'
+import { Link } from '@/i18n/routing'
 import { useTemplateThumbnails } from './useTemplateThumbnails'
 
 interface PropertyStartSheetProps {
@@ -121,6 +122,9 @@ export function PropertyStartSheet({
               className="h-9 justify-center text-xs text-muted-foreground hover:text-foreground"
             >
               Ver ambientes e PDF
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="h-9 justify-center text-xs text-muted-foreground hover:text-foreground">
+              <Link href="/loteamento">Loteamento em 3D</Link>
             </Button>
             <Button
               type="button"

@@ -9,6 +9,9 @@ import {
   APARTMENT_TEMPLATES,
   type ApartmentTemplate
 } from '@/lib/apartment-templates'
+import { Link } from '@/i18n/routing'
+import { EXEMPLO } from '@/lib/loteamento/linear'
+import { PlantaTecnica } from '@/components/loteamento/PlantaTecnica'
 import { useTemplateThumbnails } from './useTemplateThumbnails'
 
 interface TemplatesDialogProps {
@@ -207,6 +210,39 @@ export function TemplatesDialog({
                   </article>
                 )
               })}
+
+              {/* the land development template: its own page, with its own data */}
+              <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40">
+                <div className="relative flex aspect-[16/10] w-full items-center overflow-hidden border-b border-border bg-white p-2">
+                  <PlantaTecnica
+                    dados={EXEMPLO}
+                    deitado
+                    id="modelo-loteamento"
+                    role="img"
+                    aria-label="Planta do loteamento de exemplo"
+                    className="h-auto w-full"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground tabular-nums">
+                      Loteamento · {EXEMPLO.lotes} lotes · planta 2D e 2D humanizada
+                    </p>
+                    <h3 className="mt-1 text-base font-semibold text-foreground">
+                      Loteamento com casas, lazer e praça
+                    </h3>
+                  </div>
+                  <p className="border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                    Nome, número e tamanho dos lotes e área são editáveis.
+                  </p>
+                  <Button asChild className="mt-auto h-10 font-medium">
+                    <Link href="/loteamento">
+                      <span>Abrir modelo</span>
+                      <ArrowRight className="ml-1.5 h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
+              </article>
             </div>
           </div>
         </DialogPrimitive.Content>

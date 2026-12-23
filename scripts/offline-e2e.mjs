@@ -25,7 +25,8 @@ async function startServer() {
 }
 
 async function stopServer(server) {
-  process.kill(-server.pid)
+  // not SIGTERM: Next then waits for the browser's open connections to close
+  process.kill(-server.pid, 'SIGKILL')
   const until = Date.now() + 15_000
   while (Date.now() < until) {
     try {
