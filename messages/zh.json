@@ -418,5 +418,13 @@
       "updated": "新版本已就绪。更新前请先保存户型图。",
       "reload": "更新"
     }
+  },
+  "Loteamento": {
+    "both": "前后对比",
+    "before": "之前",
+    "after": "之后",
+    "download": "下载图片",
+    "downloadError": "无法生成图片",
+    "notToScale": "示意图，未按比例"
   }
 }

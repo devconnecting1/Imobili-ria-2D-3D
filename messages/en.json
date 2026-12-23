@@ -418,5 +418,13 @@
       "updated": "A new version is ready. Save your plan before updating.",
       "reload": "Update"
     }
+  },
+  "Loteamento": {
+    "both": "Before and after",
+    "before": "Before",
+    "after": "After",
+    "download": "Download picture",
+    "downloadError": "Could not create the picture",
+    "notToScale": "Illustration, not to scale"
   }
 }
