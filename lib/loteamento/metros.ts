@@ -106,26 +106,44 @@ export function plantaEmMetros(dados: Loteamento): Planta3D {
 }
 
 /**
- * Cuts the plan seen from above into rows of similar length, so that a long
- * narrow land stays readable in one picture. A lot is never cut in two.
+ * Cuts the plan seen from above into rows of the same length, so that a long
+ * narrow land stays readable in one picture and the rows line up. A lot is never
+ * cut in two: the middle rows end between lots, and the first and last ones are
+ * stretched over the empty ground outside the land to match them.
  */
 export function linhasDaPlanta(planta: Planta3D, quantas: number): Trecho[] {
   const inicio = planta.estrada - 6
   const fim = planta.comprimento + 3
-  const cortes = [...planta.lotes.map((lote) => lote.z0), planta.praca.z0 - 2]
+  const candidatos = [...planta.lotes.map((lote) => lote.z0), planta.praca.z0 - 2]
   // between shops, for a long stretch before the gatehouse
-  for (let z = planta.comercio.z0 + 12; z < planta.comercio.z1; z += 12) cortes.push(z)
+  for (let z = planta.comercio.z0 + 12; z < planta.comercio.z1; z += 12) candidatos.push(z)
+  const cortes = [...new Set(candidatos)]
+    .filter((corte) => corte > inicio + 1 && corte < fim - 1)
+    .sort((a, b) => a - b)
+  const linhas = Math.min(quantas, cortes.length + 1)
+  if (linhas < 2) return [{ z0: inicio, z1: fim }]
 
-  const linhas: Trecho[] = []
-  let z0 = inicio
-  for (let i = 1; i < quantas; i++) {
-    const ideal = inicio + ((fim - inicio) * i) / quantas
-    const depois = cortes.filter((corte) => corte > z0 + 1 && corte < fim - 1)
-    if (!depois.length) break
-    const corte = depois.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a))
-    linhas.push({ z0, z1: corte })
-    z0 = corte
+  // tries every way of cutting, which is quick for the few rows of a picture:
+  // first the middle rows as long as the longest, then the shortest rows
+  let melhor = { cortes: [] as number[], sobra: Infinity, maior: Infinity }
+  const tentar = (de: number, escolhidos: number[]) => {
+    if (escolhidos.length === linhas - 1) {
+      const pontas = [inicio, ...escolhidos, fim]
+      const tamanhos = pontas.slice(1).map((ate, i) => ate - pontas[i])
+      const maior = Math.max(...tamanhos)
+      const sobra = tamanhos.slice(1, -1).reduce((total, t) => total + maior - t, 0)
+      if (sobra < melhor.sobra || (sobra === melhor.sobra && maior < melhor.maior)) {
+        melhor = { cortes: escolhidos, sobra, maior }
+      }
+      return
+    }
+    for (let i = de; i < cortes.length; i++) tentar(i + 1, [...escolhidos, cortes[i]])
   }
-  linhas.push({ z0, z1: fim })
-  return linhas
+  tentar(0, [])
+
+  const { maior } = melhor
+  const primeiro = melhor.cortes[0]
+  const ultimo = melhor.cortes[melhor.cortes.length - 1]
+  const pontas = [primeiro - maior, ...melhor.cortes, ultimo + maior]
+  return pontas.slice(1).map((z1, i) => ({ z0: pontas[i], z1 }))
 }

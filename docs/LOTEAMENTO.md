@@ -8,8 +8,10 @@ its furniture outdoors, its shopfronts, plus outdoor models made in code
 (streets, walls, gatehouse, courts, playground, trees, palms, cars).
 
 - The humanized plan has the roofs off, so rooms and furniture show. It is cut
-  into three rows, never through a lot, so that a long land stays readable.
-  Names of the areas and the lot sizes are written over it.
+  into three rows of the same length, never through a lot, so that a long land
+  stays readable.
+  Names of the areas and the lot sizes are written over it. Each shop shows its
+  own floor, furniture and awning, and the gatehouse its desk.
 - In 3D: drag to turn, pinch or scroll to get closer. Five views: overview,
   entrance, leisure, lots and square. "See inside" takes the roofs off.
 - "Download picture" saves a PNG with the drawing and what "after" shows: the
