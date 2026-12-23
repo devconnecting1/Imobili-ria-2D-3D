@@ -144,7 +144,8 @@ interface ArOpeningItem {
  */
 export function buildArGroupFromSerialized(
   data: Blueprint3DTemplate,
-  roomPolygons?: Array<Array<{ x: number; y: number }>>
+  roomPolygons?: Array<Array<{ x: number; y: number }>>,
+  options: { floors?: boolean } = {}
 ): BuiltArModel {
   const corners = data.floorplan.corners
   const walls = data.floorplan.walls
@@ -160,7 +161,9 @@ export function buildArGroupFromSerialized(
   modelGroup.position.set(-boundsCm.centerX, 0, -boundsCm.centerZ)
   root.add(modelGroup)
 
-  const woodTex = createProceduralWoodTexture()
+  // a caller that lays its own floors, room by room, turns these off
+  const withFloors = options.floors !== false
+  const woodTex = withFloors ? createProceduralWoodTexture() : null
   const floorMat = new THREE.MeshStandardMaterial({
     color: woodTex ? 0xffffff : 0xc89b6e,
     ...(woodTex ? { map: woodTex } : {}),
@@ -210,7 +213,7 @@ export function buildArGroupFromSerialized(
     const floorMesh = new THREE.Mesh(floorGeom, floorMat)
     floorMesh.position.y = 0.25
     floorMesh.receiveShadow = true
-    modelGroup.add(floorMesh)
+    if (withFloors) modelGroup.add(floorMesh)
 
     // Thin architectural plinth slab beneath each room for grounded tabletop look
     const slabGeom = new THREE.ExtrudeGeometry(shape, { depth: 6, bevelEnabled: false })
@@ -410,6 +413,7 @@ export function buildArGroupFromSerialized(
     }
     const mesh = new THREE.Mesh(asset.geometry, asset.materials)
     mesh.name = item.item_name || furnitureId
+    mesh.userData.isFurniture = true
     mesh.position.set(item.xpos, item.ypos, item.zpos)
     mesh.rotation.y = item.rotation || 0
     mesh.scale.set(item.scale_x || 1, item.scale_y || 1, item.scale_z || 1)
