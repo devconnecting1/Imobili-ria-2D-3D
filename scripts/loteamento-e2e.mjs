@@ -41,7 +41,7 @@ try {
     await page.goto(`${BASE}/loteamento${PROJECT}`)
     await page.getByRole('heading', { name: 'Projeto de Teste' }).waitFor()
     for (const name of ['Antes', 'Depois']) {
-      const drawing = page.getByRole('img', { name })
+      const drawing = page.getByRole('img', { name, exact: true })
       const box = await drawing.boundingBox()
       assert.ok(box.width > 100 && box.height > 100, `${view}: ${name} is shown`)
       assert.equal(await drawing.locator('text', { hasText: /^40$/ }).count(), 1, `${view}: ${name} lot 40`)
@@ -58,7 +58,7 @@ try {
     assert.equal(png.readUInt32BE(16), 1680, `${view}: picture width`)
     assert.ok(png.length > 100_000, `${view}: the picture is not empty`)
 
-    await page.getByRole('button', { name: 'Depois' }).click()
+    await page.getByRole('button', { name: 'Depois', exact: true }).click()
     assert.equal(await page.getByRole('img').count(), 1, `${view}: one drawing`)
 
     assert.deepEqual(errors, [], `${view}: no page errors`)
