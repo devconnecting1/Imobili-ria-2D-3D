@@ -278,10 +278,90 @@ export function piscina(m: Montagem, x: number, z: number, w: number, d: number)
   m.chao(agua, x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.09)
 }
 
+/**
+ * What only shows from above once the roofs come off is kept apart from the
+ * walls, so the page can switch it like it does on the houses.
+ */
+export interface Partes {
+  telhado: Montagem
+  moveis: Montagem
+}
+
+/** Thin walls around a box, with a coloured edge that draws them on the plan */
+function paredes(m: Montagem, x0: number, x1: number, z0: number, z1: number, altura: number) {
+  const parede = cor(REBOCO, { roughness: 0.9 })
+  const borda = cor(VERDE_MARCA, { roughness: 0.6 })
+  const lados = [
+    [0.18, z1 - z0, x0 + 0.09, (z0 + z1) / 2],
+    [0.18, z1 - z0, x1 - 0.09, (z0 + z1) / 2],
+    [x1 - x0 - 0.36, 0.18, (x0 + x1) / 2, z0 + 0.09],
+    [x1 - x0 - 0.36, 0.18, (x0 + x1) / 2, z1 - 0.09]
+  ]
+  for (const [w, d, x, z] of lados) {
+    m.caixa(parede, w, altura, d, x, altura / 2, z)
+    m.caixa(borda, w + 0.04, 0.06, d + 0.04, x, altura + 0.03, z)
+  }
+}
+
+/** What each shop holds, so that each unit reads as a business of its own */
+function interiorDaLoja(m: Montagem, tipo: number, x0: number, x1: number, z0: number, z1: number) {
+  const meio = (z0 + z1) / 2
+  const paraFrente = -Math.PI / 2
+  const paraFundo = Math.PI / 2
+  const y = 0.13
+  if (tipo === 0) {
+    // a shop: shelves along the walls, a display and the till
+    for (const x of [x0 + 2.6, x0 + 4.6, x0 + 6.6]) {
+      movel(m, 'bookshelf', x, y, z0 + 0.45)
+      movel(m, 'bookshelf', x, y, z1 - 0.45, Math.PI)
+    }
+    // two aisles of shelves, back to back, in the middle
+    for (const x of [x0 + 3.2, x0 + 4.4, x0 + 5.6]) {
+      movel(m, 'bookshelf', x, y, meio - 0.2, Math.PI)
+      movel(m, 'bookshelf', x, y, meio + 0.2)
+    }
+    movel(m, 'round-table', x0 + 1.6, y, meio - 1.6)
+    movel(m, 'dresser', x1 - 2, y, meio, paraFrente)
+    movel(m, 'chair-modern', x1 - 1, y, meio, paraFrente)
+  } else if (tipo === 1) {
+    // a snack bar: counter at the back and tables
+    movel(m, 'kitchen-counter-sink', x1 - 0.6, y, meio - 1.2, paraFrente)
+    movel(m, 'fridge-duplex', x1 - 0.7, y, meio + 1.9, paraFrente)
+    for (const x of [x0 + 1.9, x0 + 4.4, x0 + 6.9]) {
+      for (const z of [meio - 1.7, meio + 1.7]) {
+        movel(m, 'round-table', x, y, z)
+        movel(m, 'chair-modern', x - 0.85, y, z, paraFundo)
+        movel(m, 'chair-modern', x + 0.85, y, z, paraFrente)
+      }
+    }
+  } else {
+    // an office: two desks and a place to wait
+    movel(m, 'sofa-2s', x0 + 2.4, y, z0 + 0.8)
+    movel(m, 'coffee-table', x0 + 2.4, y, z0 + 2)
+    for (const z of [meio - 1.5, meio + 1.7]) {
+      movel(m, 'desk-office', x1 - 3, y, z, paraFundo)
+      movel(m, 'chair-modern', x1 - 2.1, y, z, paraFrente)
+      movel(m, 'chair-modern', x1 - 4, y, z, paraFundo)
+    }
+    movel(m, 'bookshelf', x1 - 0.5, y, meio, paraFrente)
+  }
+  movel(m, 'plant-pot', x0 + 0.6, y, z1 - 0.6)
+}
+
 /** A row of shops with a curved metal roof, its front towards -X */
-export function comercio(m: Montagem, x0: number, x1: number, z0: number, z1: number) {
+export function comercio(
+  m: Montagem,
+  partes: Partes,
+  pisos: THREE.Material[],
+  x0: number,
+  x1: number,
+  z0: number,
+  z1: number
+) {
   const parede = cor(REBOCO, { roughness: 0.9 })
   const faixa = cor(VERDE_MARCA, { roughness: 0.6 })
+  const creme = cor(0xe8e2d2, { roughness: 0.8 })
+  const borda = cor(VERDE_MARCA, { roughness: 0.6 })
   const telha = cor(0xc3c8cc, { roughness: 0.45, metalness: 0.25 })
   const altura = 3.6
   const frente = x0 + 2
@@ -289,12 +369,19 @@ export function comercio(m: Montagem, x0: number, x1: number, z0: number, z1: nu
   const d = z1 - z0
   m.caixa(parede, 0.2, altura, d, x1, altura / 2, meio)
   for (const z of [z0, z1]) m.caixa(parede, x1 - frente, altura, 0.2, (frente + x1) / 2, altura / 2, z)
-  m.chao(cor(0xcfccc4, { roughness: 0.8 }), x0, z0, x1, z1, 0.12)
+  m.chao(cor(0xcfccc4, { roughness: 0.8 }), x0, z0, x1, z1, 0.11)
   const lojas = Math.max(1, Math.round(d / 7.2))
   const passo = d / lojas
   for (let i = 0; i < lojas; i++) {
     const z = z0 + passo * (i + 0.5)
     m.caixa(parede, 0.25, altura, 0.35, frente, altura / 2, z0 + passo * i)
+    // each unit has its own floor, walls and furniture
+    m.chao(pisos[i % pisos.length], frente, z0 + passo * i, x1, z0 + passo * (i + 1), 0.12)
+    if (i) {
+      m.caixa(parede, x1 - frente, 2.6, 0.2, (frente + x1) / 2, 1.3, z0 + passo * i)
+      m.caixa(borda, x1 - frente, 0.06, 0.24, (frente + x1) / 2, 2.63, z0 + passo * i)
+    }
+    interiorDaLoja(partes.moveis, i % 3, frente, x1, z0 + passo * i, z0 + passo * (i + 1))
     // the app's own shopfront: a double door between two windows
     abertura(m, 'storefront-entry', frente, 1.2, z, -Math.PI / 2, Math.min(1, (passo - 1.6) / 4.2))
     for (const dz of [-1, 1]) {
@@ -302,11 +389,15 @@ export function comercio(m: Montagem, x0: number, x1: number, z0: number, z1: nu
     }
     m.caixa(parede, 0.16, altura - 2.3, passo, frente, 2.3 + (altura - 2.3) / 2, z)
     m.caixa(faixa, 0.1, 0.55, passo - 1.2, frente - 0.12, 2.85, z)
+    // its own awning over the walk, green and cream in turns
+    m.caixa(i % 2 ? creme : faixa, 2.1, 0.1, passo - 0.9, x0 + 1, 2.62, z, { z: 0.08 })
+    movel(m, 'plant-pot', x0 + 0.5, 0.12, z0 + passo * i + 0.05)
   }
   m.caixa(parede, 0.25, altura, 0.35, frente, altura / 2, z1)
-  // awning over the walk and the arched roof
-  m.caixa(faixa, 2.1, 0.1, d, x0 + 1, 2.62, meio, { z: 0.08 })
   for (let z = z0 + 0.1; z <= z1; z += passo) m.cilindro(telha, 0.05, 0.05, 2.6, x0 + 0.15, 1.3, z, 8)
+
+  // the arched roof
+  const { telhado } = partes
   const vao = x1 - frente + 1
   const flecha = 1.5
   const raio = (vao * vao) / (8 * flecha) + flecha / 2
@@ -316,14 +407,14 @@ export function comercio(m: Montagem, x0: number, x1: number, z0: number, z1: nu
   arco.translate((frente + x1) / 2, altura + flecha - raio, meio)
   const duplo = new THREE.MeshStandardMaterial({ color: 0xc3c8cc, roughness: 0.45, metalness: 0.25, side: THREE.DoubleSide })
   const oitoes = new THREE.MeshStandardMaterial({ color: REBOCO, roughness: 0.9, side: THREE.DoubleSide })
-  m.juntar(duplo, arco)
+  telhado.juntar(duplo, arco)
   // ribs of the metal sheets
   const nervura = new THREE.MeshStandardMaterial({ color: 0x9aa1a7, roughness: 0.5, side: THREE.DoubleSide })
   for (let z = z0 + passo / 4; z < z1; z += passo / 2) {
     const risco = new THREE.CylinderGeometry(raio + 0.02, raio + 0.02, 0.12, 24, 1, true, -abre, abre * 2)
     risco.rotateX(-Math.PI / 2)
     risco.translate((frente + x1) / 2, altura + flecha - raio, z)
-    m.juntar(nervura, risco)
+    telhado.juntar(nervura, risco)
   }
   // gables under the arch
   for (const z of [z0, z1]) {
@@ -332,20 +423,25 @@ export function comercio(m: Montagem, x0: number, x1: number, z0: number, z1: nu
     forma.quadraticCurveTo(0, flecha * 2 - 0.15, vao / 2 - 0.5, 0)
     const oitao = new THREE.ShapeGeometry(forma, 16)
     oitao.translate((frente + x1) / 2, altura, z)
-    m.juntar(oitoes, oitao)
+    telhado.juntar(oitoes, oitao)
   }
 }
 
 /** Gatehouse next to the street, its window towards -X */
-export function guarita(m: Montagem, x: number, z: number) {
-  const parede = cor(REBOCO, { roughness: 0.9 })
+export function guarita(m: Montagem, partes: Partes, piso: THREE.Material, x: number, z: number) {
   const faixa = cor(VERDE_MARCA, { roughness: 0.6 })
   const laje = cor(0x8d9095, { roughness: 0.9 })
   const w = 4
   const d = 4.4
-  m.caixa(parede, w, 3, d, x + w / 2, 1.5, z)
-  m.caixa(faixa, w + 1.6, 0.22, d + 1.6, x + w / 2, 3.12, z)
-  m.caixa(laje, w + 1.3, 0.1, d + 1.3, x + w / 2, 3.28, z)
+  paredes(m, x, x + w, z - d / 2, z + d / 2, 3)
+  m.chao(piso, x + 0.18, z - d / 2 + 0.18, x + w - 0.18, z + d / 2 - 0.18, 0.12)
+  // the doorkeeper's desk facing the street
+  movel(partes.moveis, 'desk-office', x + 0.9, 0.13, z - 0.6, Math.PI / 2)
+  movel(partes.moveis, 'chair-modern', x + 1.8, 0.13, z - 0.6, -Math.PI / 2)
+  movel(partes.moveis, 'bookshelf', x + w - 0.5, 0.13, z - 0.8, -Math.PI / 2)
+  movel(partes.moveis, 'plant-pot', x + w - 0.7, 0.13, z + 1.4)
+  partes.telhado.caixa(faixa, w + 1.6, 0.22, d + 1.6, x + w / 2, 3.12, z)
+  partes.telhado.caixa(laje, w + 1.3, 0.1, d + 1.3, x + w / 2, 3.28, z)
   abertura(m, 'sliding-window', x - 0.04, 1.7, z - 0.7, -Math.PI / 2)
   abertura(m, 'wood-entry-door', x - 0.04, 1.08, z + 1.35, -Math.PI / 2)
   abertura(m, 'sliding-window', x + w / 2, 1.7, z + d / 2 + 0.04)

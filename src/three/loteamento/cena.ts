@@ -115,6 +115,11 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
 
   const m = new Montagem()
   const r = sorteio(dados.lotes * 97 + 5)
+  // what the roofs cover shows only when they come off
+  const partes = { telhado: new Montagem(), moveis: new Montagem() }
+  const pisos = ['porcelanato-calacata', 'carvalho-natural', 'granilite-claro'].map((nome) =>
+    cor(0xffffff, { map: piso(`/images/floors/${nome}.png`, 2), roughness: 0.7 })
+  )
 
   // ground around the development and the public road
   const borda = 900
@@ -186,7 +191,7 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
   const { comercio, lojas } = planta
   if (lojas) {
     const frenteDoComercio = lojas.x0
-    modelos.comercio(m, lojas.x0, lojas.x1, comercio.z0, comercio.z1)
+    modelos.comercio(m, partes, pisos, lojas.x0, lojas.x1, comercio.z0, comercio.z1)
     m.chao(asfalto, faixaLotes.x0, comercio.z0, frenteDoComercio, comercio.z1, 0.04)
     for (let z = comercio.z0 + 0.4; z <= comercio.z1; z += 3) {
       m.caixa(branco, 5, 0.02, 0.1, frenteDoComercio - 2.8, 0.055, z)
@@ -221,7 +226,7 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
   for (let z = areaDeck.z0; z <= areaDeck.z1; z += 6) coqueiro(faixaLotes.x1 - 1.4, z)
 
   // entrance: gatehouse, barriers and the arch with the name
-  modelos.guarita(m, calcadaDireita.x1 + 0.6, planta.guarita)
+  modelos.guarita(m, partes, pisos[2], calcadaDireita.x1 + 0.6, planta.guarita)
   const meioDaRua = (rua.x0 + rua.x1) / 2
   modelos.cancela(m, rua.x0 - 0.1, meioDaRua - 0.3, planta.guarita)
   modelos.cancela(m, rua.x1 + 0.1, meioDaRua + 0.3, planta.guarita)
@@ -389,6 +394,8 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
     mobilia.add(repetir(casa.moveis, ondeCasas[i]))
     coberturas.add(repetir(casa.telhado, ondeCasas[i]))
   })
+  coberturas.add(partes.telhado.grupo())
+  mobilia.add(partes.moveis.grupo())
   mundo.add(coberturas, mobilia, numeros, m.grupo())
 
   cena.add(new THREE.HemisphereLight(0xf2f6ff, 0xbfae8c, 1.5))

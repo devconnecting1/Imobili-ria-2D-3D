@@ -26,16 +26,17 @@ export function rotular(
   const meio = (t: { z0: number; z1: number }) => (t.z0 + t.z1) / 2
   const nomear: [string, number, number][] = [
     [dados.entrada, planta.largura / 2, planta.estrada],
-    // under its roof
-    [nomes.guarita, planta.faixaLotes.x0 + 9, planta.guarita + 2.5],
-    // one near the street and one near the back, so they never cover each other
-    [nomes.deck, planta.faixaLotes.x0 + 3, (planta.deck.z0 + planta.deck.z1) / 2],
+    // just below the gatehouse
+    [nomes.guarita, planta.faixaLotes.x0 + 7, planta.guarita + 0.5],
+    // behind the deck, away from the gatehouse and from the courts' name
+    [nomes.deck, Math.min(planta.faixaLotes.x1 - 1.5, planta.faixaLotes.x0 + 21), (planta.deck.z0 + planta.deck.z1) / 2],
     [nomes.quadras, planta.faixaLotes.x1 - 3, (planta.lazer.z0 + planta.lazer.z1) / 2],
     [nomes.praca, planta.largura / 2, planta.praca.z1 - 3]
   ]
   if (planta.lojas) {
     nomear.push(
-      [nomes.comercio, (planta.lojas.x0 + planta.lojas.x1) / 2, meio(planta.comercio)],
+      // along the back, so the fronts and awnings stay in sight
+      [nomes.comercio, planta.lojas.x1 - 1.4, meio(planta.comercio)],
       [nomes.estacionamento, planta.faixaLotes.x0 + 3, meio(planta.comercio)]
     )
   }
