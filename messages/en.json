@@ -456,7 +456,9 @@
     "line": "2D plan",
     "humanized": "Humanized 2D",
     "downloadLine": "Download the 2D plan picture",
+    "pdfLine": "Download the 2D plan PDF",
     "downloadHumanized": "Download the humanized plan picture",
+    "pdfHumanized": "Download the humanized plan PDF",
     "download3d": "Download the 3D picture",
     "sheet": {
       "linePlan": "2D plan",

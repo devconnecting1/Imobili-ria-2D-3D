@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Download, Pencil } from 'lucide-react'
+import { ArrowLeft, Download, FileDown, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Link } from '@/i18n/routing'
 import { lerLoteamento } from '@/lib/loteamento/linear'
 import { EditorLoteamento } from './EditorLoteamento'
-import { FOTOS, montarImagem, salvar } from './imagem'
+import { FOTOS, montarImagem, salvar, salvarPdf } from './imagem'
 import { Maquete, type MaqueteHandle } from './Maquete'
 import { PlantaTecnica } from './PlantaTecnica'
 import { useFolhaEmLinhas, useFolhaHumanizada, type Folha } from './useCartazes'
@@ -86,11 +86,12 @@ export function LoteamentoView() {
 
   if (!dados) return <div className="fixed inset-0 bg-background" />
 
-  /** A sheet as it is on screen, as a picture */
-  async function baixarFolha(folha: Folha, nome: string) {
+  /** A sheet as it is on screen: a picture, or a PDF with all of it on one page */
+  async function baixarFolha(folha: Folha, nome: string, comoPdf: boolean) {
     try {
       if (!folha.canvas) throw new Error('the drawing is not ready')
-      await salvar(folha.canvas, `${nome}.png`)
+      if (comoPdf) await salvarPdf(folha.canvas, `${nome}.pdf`)
+      else await salvar(folha.canvas, `${nome}.png`)
     } catch {
       toast.error(t('downloadError'))
     }
@@ -115,11 +116,28 @@ export function LoteamentoView() {
     }
   }
 
-  const botaoDaFolha = (folha: Folha, nome: string, rotulo: string) => (
-    <Button size="sm" onClick={() => baixarFolha(folha, nome)} disabled={folha.estado !== 'pronta'} aria-label={rotulo}>
-      <Download className="h-4 w-4" />
-      {t('download')}
-    </Button>
+  const botoesDaFolha = (folha: Folha, nome: string, rotulos: { imagem: string; pdf: string }) => (
+    <>
+      <Button
+        size="sm"
+        onClick={() => baixarFolha(folha, nome, false)}
+        disabled={folha.estado !== 'pronta'}
+        aria-label={rotulos.imagem}
+      >
+        <Download className="h-4 w-4" />
+        {t('download')}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => baixarFolha(folha, nome, true)}
+        disabled={folha.estado !== 'pronta'}
+        aria-label={rotulos.pdf}
+      >
+        <FileDown className="h-4 w-4" />
+        PDF
+      </Button>
+    </>
   )
 
   return (
@@ -166,7 +184,7 @@ export function LoteamentoView() {
         {vista !== 'humanizada' && (
           <Quadro
             titulo={t('line')}
-            acoes={botaoDaFolha(linhas, 'planta-2d', t('downloadLine'))}
+            acoes={botoesDaFolha(linhas, 'planta-2d', { imagem: t('downloadLine'), pdf: t('pdfLine') })}
           >
             <Folhinha folha={linhas} rotulo={t('line')} testid="folha-linhas" />
           </Quadro>
@@ -190,7 +208,10 @@ export function LoteamentoView() {
                   ))}
                 </span>
                 {modo === 'planta' ? (
-                  botaoDaFolha(humanizada, 'planta-2d-humanizada', t('downloadHumanized'))
+                  botoesDaFolha(humanizada, 'planta-2d-humanizada', {
+                    imagem: t('downloadHumanized'),
+                    pdf: t('pdfHumanized')
+                  })
                 ) : (
                   <Button size="sm" onClick={baixar3d} aria-label={t('download3d')}>
                     <Download className="h-4 w-4" />

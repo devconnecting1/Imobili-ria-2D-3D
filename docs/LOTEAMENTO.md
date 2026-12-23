@@ -9,8 +9,9 @@ humanized plan from its own 3D models (cars, shop fronts and furniture, gatehous
 courts, deck, playground, trees and palms). "3D" next to the humanized plan shows
 the development to scale, with houses on some lots.
 
-- "Download picture" saves the sheet as a PNG (2080 x 3000). In 3D, the
-  download holds the overview and four close-ups (1680 px).
+- "Download picture" saves the sheet as a PNG (2080 x 3000); "PDF" saves it as
+  a single A4 page with the whole sheet on it. In 3D, the download holds the
+  overview and four close-ups (1680 px).
 - In 3D: drag to turn, pinch or scroll to get closer. Five views: overview,
   entrance, leisure, lots and square. "See inside" takes the roofs off.
 

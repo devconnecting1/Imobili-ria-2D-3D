@@ -456,7 +456,9 @@
     "line": "Planta 2D",
     "humanized": "2D humanizada",
     "downloadLine": "Baixar imagem da planta 2D",
+    "pdfLine": "Baixar PDF da planta 2D",
     "downloadHumanized": "Baixar imagem da planta 2D humanizada",
+    "pdfHumanized": "Baixar PDF da planta 2D humanizada",
     "download3d": "Baixar imagem do 3D",
     "sheet": {
       "linePlan": "Planta 2D",

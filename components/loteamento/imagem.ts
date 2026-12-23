@@ -61,6 +61,19 @@ export async function salvar(canvas: HTMLCanvasElement, nome: string): Promise<v
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
+/** Saves a sheet as a PDF of one A4 page, with the whole of it on the page */
+export async function salvarPdf(canvas: HTMLCanvasElement, nome: string): Promise<void> {
+  const { jsPDF } = await import('jspdf')
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
+  const largura = doc.internal.pageSize.getWidth()
+  const altura = doc.internal.pageSize.getHeight()
+  const escala = Math.min(largura / canvas.width, altura / canvas.height)
+  const w = canvas.width * escala
+  const h = canvas.height * escala
+  doc.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', (largura - w) / 2, (altura - h) / 2, w, h)
+  doc.save(nome)
+}
+
 export interface Conteudo {
   nome: string
   local: string

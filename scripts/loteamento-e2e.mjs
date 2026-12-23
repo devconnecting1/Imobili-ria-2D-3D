@@ -1,6 +1,6 @@
 // Uses the built site (`bun run build` first) to check /loteamento in a real
 // browser: the two sheets and the 3D come from the address, the views and the
-// roof switch work, and each sheet downloads as a picture.
+// roof switch work, and each sheet downloads as a picture and as a one-page PDF.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -75,8 +75,17 @@ try {
       assert.ok(png.readUInt32BE(20) > minHeight, `${view}: picture height`)
       assert.ok(png.length > 100_000, `${view}: the picture is not empty`)
     }
+    const pdf = async (button) => {
+      const file = await download(button)
+      assert.equal(file.subarray(0, 4).toString(), '%PDF', `${view}: a PDF`)
+      const pages = file.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []
+      assert.equal(pages.length, 1, `${view}: the whole sheet on one page`)
+      assert.ok(file.length > 100_000, `${view}: the PDF is not empty`)
+    }
     await picture('Baixar imagem da planta 2D', 2080, 2999)
+    await pdf('Baixar PDF da planta 2D')
     await picture('Baixar imagem da planta 2D humanizada', 2080, 2999)
+    await pdf('Baixar PDF da planta 2D humanizada')
 
     // the 3D takes long without a graphics card: one screen is enough for it
     if (viewport.width > 1000) {

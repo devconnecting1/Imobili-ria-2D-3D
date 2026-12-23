@@ -456,7 +456,9 @@
     "line": "2D 平面图",
     "humanized": "2D 彩色图",
     "downloadLine": "下载 2D 平面图图片",
+    "pdfLine": "下载 2D 平面图 PDF",
     "downloadHumanized": "下载 2D 彩色平面图图片",
+    "pdfHumanized": "下载 2D 彩色平面图 PDF",
     "download3d": "下载 3D 图片",
     "sheet": {
       "linePlan": "2D 平面图",
