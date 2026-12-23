@@ -435,6 +435,25 @@
       "lazer": "Lazer",
       "lotes": "Lotes",
       "praca": "Praça"
+    },
+    "back": "Voltar ao app",
+    "edit": "Editar",
+    "editTitle": "Editar loteamento",
+    "editHint": "Os dados ficam só no link, depois do #. Nada é enviado ao servidor.",
+    "apply": "Aplicar",
+    "example": "Voltar ao exemplo",
+    "copy": "Copiar link",
+    "copied": "Link copiado",
+    "copyError": "Não deu para copiar o link",
+    "fields": {
+      "nome": "Nome",
+      "local": "Cidade ou região",
+      "entrada": "Estrada de entrada",
+      "lotes": "Número de lotes",
+      "frente": "Frente do lote (m)",
+      "profundidade": "Fundo do lote (m)",
+      "ateGuarita": "Da estrada até a guarita (m)",
+      "area": "Área total (m²)"
     }
   }
 }

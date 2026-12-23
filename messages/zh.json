@@ -435,6 +435,25 @@
       "lazer": "休闲区",
       "lotes": "地块",
       "praca": "广场"
+    },
+    "back": "返回应用",
+    "edit": "编辑",
+    "editTitle": "编辑楼盘",
+    "editHint": "数据只保存在链接 # 之后，不会发送到服务器。",
+    "apply": "应用",
+    "example": "恢复示例",
+    "copy": "复制链接",
+    "copied": "链接已复制",
+    "copyError": "无法复制链接",
+    "fields": {
+      "nome": "名称",
+      "local": "城市或地区",
+      "entrada": "入口道路",
+      "lotes": "地块数量",
+      "frente": "地块宽度（米）",
+      "profundidade": "地块深度（米）",
+      "ateGuarita": "道路到门卫（米）",
+      "area": "总面积（平方米）"
     }
   }
 }

@@ -77,6 +77,16 @@ try {
     assert.equal(await before.count(), 0, `${view}: only the 3D`)
     await page.locator('[data-estado="pronta"] canvas').waitFor()
 
+    // the template: another number of lots goes into the address and redraws both
+    await page.getByRole('button', { name: 'Editar' }).click()
+    await page.getByLabel('Número de lotes').fill('20')
+    await page.getByRole('button', { name: 'Aplicar' }).click()
+    await page.locator('[data-lotes="20"][data-estado="pronta"]').waitFor()
+    assert.match(page.url(), /lotes=20/, `${view}: the address holds the project`)
+    await page.getByRole('button', { name: 'Antes', exact: true }).click()
+    assert.equal(await before.locator('text', { hasText: /^20$/ }).count(), 1, `${view}: lot 20`)
+    assert.equal(await before.locator('text', { hasText: /^21$/ }).count(), 0, `${view}: no lot 21`)
+
     assert.deepEqual(errors, [], `${view}: no page errors`)
     await context.close()
   }

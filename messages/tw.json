@@ -435,6 +435,25 @@
       "lazer": "休閒區",
       "lotes": "地塊",
       "praca": "廣場"
+    },
+    "back": "返回應用程式",
+    "edit": "編輯",
+    "editTitle": "編輯建案",
+    "editHint": "資料只保存在連結 # 之後，不會傳送到伺服器。",
+    "apply": "套用",
+    "example": "回到範例",
+    "copy": "複製連結",
+    "copied": "已複製連結",
+    "copyError": "無法複製連結",
+    "fields": {
+      "nome": "名稱",
+      "local": "城市或地區",
+      "entrada": "入口道路",
+      "lotes": "地塊數量",
+      "frente": "地塊寬度（公尺）",
+      "profundidade": "地塊深度（公尺）",
+      "ateGuarita": "道路到警衛室（公尺）",
+      "area": "總面積（平方公尺）"
     }
   }
 }

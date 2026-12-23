@@ -21,3 +21,6 @@ exactly the listed rooms.
 `bun test src/three/topdown_fit.test.ts` checks that nothing is drawn outside
 the walls: the humanized camera has no perspective, every piece's real geometry
 stays in its room there and in the 3D model, and no door swings out of the house.
+
+Land developments are a template of another kind, with their own page and their
+data in the address: see `docs/LOTEAMENTO.md`.

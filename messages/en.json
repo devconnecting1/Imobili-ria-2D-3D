@@ -435,6 +435,25 @@
       "lazer": "Leisure",
       "lotes": "Lots",
       "praca": "Square"
+    },
+    "back": "Back to the app",
+    "edit": "Edit",
+    "editTitle": "Edit development",
+    "editHint": "The data stays in the link, after the #. Nothing is sent to the server.",
+    "apply": "Apply",
+    "example": "Back to the example",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyError": "Could not copy the link",
+    "fields": {
+      "nome": "Name",
+      "local": "Town or region",
+      "entrada": "Entrance road",
+      "lotes": "Number of lots",
+      "frente": "Lot width (m)",
+      "profundidade": "Lot depth (m)",
+      "ateGuarita": "Road to gatehouse (m)",
+      "area": "Total area (m²)"
     }
   }
 }

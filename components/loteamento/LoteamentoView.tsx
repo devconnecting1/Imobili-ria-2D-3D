@@ -2,11 +2,13 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
-import { Download } from 'lucide-react'
+import { ArrowLeft, Download, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { Link } from '@/i18n/routing'
 import { lerLoteamento } from '@/lib/loteamento/linear'
+import { EditorLoteamento } from './EditorLoteamento'
 import { FOTOS, montarImagem } from './imagem'
 import { Maquete, type MaqueteHandle } from './Maquete'
 import { PlantaTecnica } from './PlantaTecnica'
@@ -42,6 +44,7 @@ export function LoteamentoView() {
   const dados = useMemo(() => (endereco === null ? null : lerLoteamento(endereco)), [endereco])
   const [vista, setVista] = useState<Vista>('ambos')
   const [gerando, setGerando] = useState(false)
+  const [editando, setEditando] = useState(false)
   const paraBaixar = useRef<HTMLDivElement>(null)
   const maquete = useRef<MaqueteHandle>(null)
 
@@ -89,7 +92,15 @@ export function LoteamentoView() {
   return (
     <div className="fixed inset-0 flex flex-col bg-background">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <div className="min-w-0">
+        <Link
+          href="/"
+          aria-label={t('back')}
+          title={t('back')}
+          className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Link>
+        <div className="min-w-0 flex-1">
           <h1 className="truncate text-sm font-semibold text-foreground">{dados.nome}</h1>
           <p className="truncate text-xs text-muted-foreground">
             {[dados.local, t('notToScale')].filter(Boolean).join(' · ')}
@@ -113,10 +124,16 @@ export function LoteamentoView() {
             </button>
           ))}
         </div>
-        <Button size="sm" onClick={baixar} disabled={gerando}>
-          <Download className="h-4 w-4" />
-          {t('download')}
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => setEditando(true)}>
+            <Pencil className="h-4 w-4" />
+            {t('edit')}
+          </Button>
+          <Button size="sm" onClick={baixar} disabled={gerando}>
+            <Download className="h-4 w-4" />
+            {t('download')}
+          </Button>
+        </div>
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col gap-2 p-2">
@@ -153,6 +170,8 @@ export function LoteamentoView() {
           <Maquete ref={maquete} dados={dados} rotulo={t('after')} />
         </figure>
       </main>
+
+      <EditorLoteamento dados={dados} aberto={editando} mudar={setEditando} />
 
       {/* the drawing as it goes into the downloaded picture: always lying down */}
       <div className="hidden" ref={paraBaixar}>

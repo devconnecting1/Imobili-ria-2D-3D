@@ -21,9 +21,12 @@ few of them when the lot is at least 10 m wide and 18 m deep.
 
 ## Someone's own project
 
-The code holds only a made-up example. A real project goes in the address,
-after `#`, which the browser never sends to the server. Do not add a client's
-data to the repository.
+It is a template: the list of ready-made plans has a "Loteamento" card that
+opens this page with a made-up example. "Edit" changes the name, the number and
+size of the lots, the gatehouse distance and the area, and "Copy link" gives an
+address that opens that project. The code holds only the example. A real project
+lives in the address, after `#`, which the browser never sends to the server. Do
+not add a client's data to the repository.
 
 ```
 /loteamento#nome=...&local=...&entrada=...&lotes=28&frente=10&prof=25&guarita=100&area=16000
