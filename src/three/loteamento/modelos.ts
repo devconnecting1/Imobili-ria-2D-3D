@@ -81,14 +81,15 @@ export function arbusto(semente: number): Parte[] {
   return m.partes()
 }
 
-/** Coconut palm: a leaning trunk and arched fronds */
-export function coqueiro(semente: number): Parte[] {
+/** Coconut palm: a leaning trunk and arched fronds. `inclinacao` sets how far the crown leans */
+export function coqueiro(semente: number, inclinacao?: number): Parte[] {
   const m = new Montagem()
   const r = sorteio(semente)
   const casca = cor(0x8b7357, { roughness: 1 })
   const folha = new THREE.MeshStandardMaterial({ color: 0x5c7f45, roughness: 0.8, side: THREE.DoubleSide })
   const altura = 5.2 + r() * 1.6
-  const inclina = 0.5 + r() * 0.7
+  const sorteada = 0.5 + r() * 0.7
+  const inclina = inclinacao ?? sorteada
   const curva = new THREE.QuadraticBezierCurve3(
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(inclina * 0.15, altura * 0.55, 0),

@@ -265,11 +265,11 @@ export function PlantaTecnica({
               r={0.6}
             />
           ))}
-          <Planta x={palmeira[0]} z={palmeira[1]} r={2} palmeira />
+          <Planta x={palmeira[0]} z={palmeira[1]} r={1.5} palmeira />
           {serie(deck.z0 + 1.4, lotes[0].z0 - 2, 4).map((z) => (
             <g key={z}>
-              <Planta x={faixaLotes.x0 + 0.9} z={z} r={1.1} palmeira />
-              <Planta x={faixaLotes.x1 - 0.9} z={z} r={1.1} palmeira />
+              <Planta x={faixaLotes.x0 + 1.2} z={z} r={1.05} palmeira />
+              <Planta x={faixaLotes.x1 - 1.3} z={z} r={1.1} palmeira />
             </g>
           ))}
         </g>

@@ -4,7 +4,13 @@
  * and the PDF all draw it from here; only the pen changes.
  */
 import { formatar, type Loteamento } from '@/lib/loteamento/linear'
-import { escalaDaFolha, type PlantaEscala, type Ponto, type Retangulo } from '@/lib/loteamento/escala'
+import {
+  escalaDaFolha,
+  PISTA_DA_PRACA,
+  type PlantaEscala,
+  type Ponto,
+  type Retangulo
+} from '@/lib/loteamento/escala'
 import { dividirNome, type Estilo, type TextosDoCartaz } from './cartaz'
 import type { Lapis, Letra } from './lapis'
 
@@ -160,8 +166,8 @@ function cotar(lapis: Lapis, planta: PlantaEscala, m: Medidas, textos: TextosEmE
   emPe(m.x(0) - 4.4, 0, guaritaZ, textos.guaritaCurta, -1)
   emPe(m.x(largura) + 4.4, lotes[0].z0, lotes[lotes.length - 1].z1, textos.lotesEmLinha, 1)
   deitada(comprimento, 0, largura, textos.larguraTotal, 1)
-  // below the front wall, on the sidewalk of the public road
-  deitada(0, 0, frente, textos.larguraDaFrente, -1)
+  // just inside the front wall, clear of the lines of the public road
+  deitada(0, 0, frente, textos.larguraDaFrente, 1)
 }
 
 function titulo(
@@ -449,30 +455,104 @@ function desenharLinhas(lapis: Lapis, planta: PlantaEscala, m: Medidas) {
   for (const lote of planta.lotes) caixa({ ...planta.faixaLotes, z0: lote.z0, z1: lote.z1 }, fino)
   caixa({ ...planta.faixaLotes, z0: planta.lotes[0].z0, z1: fim })
 
-  // the square
-  const { volta, torres, quiosque, balanco, pergoladoDaPraca: sombra } = planta
+  // the square: the walking loop and the path into it
+  const { volta, parquinho, entrada } = planta
   linha(corredor, praca.z0, largura, praca.z0)
   elipse(volta.x, volta.z, volta.rx, volta.rz, grosso)
-  elipse(volta.x, volta.z, volta.rx - 1.6, volta.rz - 1.6, fino)
-  for (const [x, z] of torres) {
-    caixa(area(x - 1.5, z - 1.5, x + 1.5, z + 1.5), fino)
-    linha(x - 1.5, z - 1.5, x + 1.5, z + 1.5, fino)
-    linha(x + 1.5, z - 1.5, x - 1.5, z + 1.5, fino)
-  }
-  linha(balanco.x0, balanco.z1, balanco.x1, balanco.z1)
-  for (const x of serie(balanco.x0 + 1, balanco.x1 - 1, 1.6)) caixa(area(x - 0.35, balanco.z0, x + 0.35, balanco.z0 + 0.5), fino)
-  caixa(quiosque)
-  linha(quiosque.x0, quiosque.z0, quiosque.x1, quiosque.z1, fino)
-  linha(quiosque.x1, quiosque.z0, quiosque.x0, quiosque.z1, fino)
-  caixa(sombra)
-  for (const x of serie(sombra.x0 + 1, sombra.x1 - 0.5, 1.2)) linha(x, sombra.z0, x, sombra.z1, fino)
-  for (const [x, z] of planta.bancos) caixa(area(x - 1, z - 0.3, x + 1, z + 0.3), fino)
+  elipse(volta.x, volta.z, volta.rx - PISTA_DA_PRACA, volta.rz - PISTA_DA_PRACA, fino)
+  const [subida, travessa] = entrada
+  const naBorda = (z: number) =>
+    Math.max(subida.x1, volta.x - volta.rx * Math.sqrt(Math.max(0, 1 - ((z - volta.z) / volta.rz) ** 2)))
+  const trecho = (pontos: Ponto[]) => lapis.caminho(pontos.map(([x, z]): Ponto => [m.x(x), m.y(z)]), fino)
+  trecho([
+    [subida.x0, subida.z0],
+    [subida.x0, travessa.z1],
+    [naBorda(travessa.z1), travessa.z1]
+  ])
+  trecho([
+    [subida.x1, subida.z0],
+    [subida.x1, travessa.z0],
+    [naBorda(travessa.z0), travessa.z0]
+  ])
 
-  // planting
-  for (const [x, z] of planta.arvores) {
+  // playground: towers with their slides, swings, seesaws and a merry-go-round
+  lapis.retangulo(
+    m.x(parquinho.x0),
+    m.y(parquinho.z1),
+    (parquinho.x1 - parquinho.x0) * m.mm,
+    (parquinho.z1 - parquinho.z0) * m.mm,
+    grosso,
+    2 * m.mm
+  )
+  for (const [x, z] of planta.torres) {
+    caixa(area(x - 1.8, z - 1.8, x + 1.8, z + 1.8))
+    linha(x - 1.8, z - 1.8, x + 1.8, z + 1.8, fino)
+    linha(x + 1.8, z - 1.8, x - 1.8, z + 1.8, fino)
+    poligono([[x - 0.6, z - 1.8], [x + 0.6, z - 1.8], [x + 0.9, z - 4.5], [x - 0.9, z - 4.5]], fino)
+  }
+  for (const b of planta.balancos) {
+    linha(b.x0, b.z1, b.x1, b.z1)
+    for (const x of [b.x0, b.x1]) linha(x, b.z0, x, b.z1 + 0.4, fino)
+    for (const x of serie(b.x0 + 1.4, b.x1 - 1.4, 2.05)) {
+      linha(x, b.z1, x, b.z0 + 0.6, fino)
+      caixa(area(x - 0.4, b.z0 + 0.1, x + 0.4, b.z0 + 0.6), fino)
+    }
+  }
+  for (const [x, z] of planta.gangorras) {
+    caixa(area(x - 1.9, z - 0.25, x + 1.9, z + 0.25), fino)
+    bola(x, z, 0.5, { ...fino, fill: '#ffffff' })
+  }
+  for (const [x, z] of planta.giras) {
     bola(x, z, 1.6)
+    linha(x - 1.6, z, x + 1.6, z, fino)
+    linha(x, z - 1.6, x, z + 1.6, fino)
+    bola(x, z, 0.35, { fill: TRACO })
+  }
+
+  // gazebo, pergola, picnic tables and the gathering place
+  for (const q of planta.quiosques) {
+    caixa(area(q.x0 - 0.8, q.z0 - 0.8, q.x1 + 0.8, q.z1 + 0.8), claro)
+    caixa(q)
+    linha(q.x0, q.z0, q.x1, q.z1, fino)
+    linha(q.x1, q.z0, q.x0, q.z1, fino)
+  }
+  const mesa = (x: number, z: number) => {
+    bola(x, z, 0.9, { ...fino, fill: '#ffffff' })
+    for (let i = 0; i < 4; i++) bola(x + Math.cos((i * Math.PI) / 2) * 1.5, z + Math.sin((i * Math.PI) / 2) * 1.5, 0.35)
+  }
+  for (const s of planta.pergoladosDaPraca) {
+    caixa(s)
+    for (const x of serie(s.x0 + 1, s.x1 - 0.5, 1.2)) linha(x, s.z0, x, s.z1, claro)
+    for (const x of [s.x0 + 2.1, s.x1 - 2.1]) mesa(x, (s.z0 + s.z1) / 2)
+  }
+  for (const [x, z] of planta.mesasDaPraca) mesa(x, z)
+  for (const c of planta.convivencias) {
+    bola(c.x, c.z, c.r, grosso)
+    bola(c.x, c.z, c.r - 0.5)
+    bola(c.x, c.z, 1.6)
+    for (let i = 0; i < 6; i++) bola(c.x + Math.cos(i) * 0.9, c.z + Math.sin(i) * 0.9, 0.3)
+  }
+  for (const f of planta.floreiras) {
+    bola(f.x, f.z, f.r)
+    bola(f.x, f.z, 0.35)
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2
+      bola(f.x + Math.cos(a) * f.r * 0.62, f.z + Math.sin(a) * f.r * 0.62, 0.28)
+    }
+  }
+  for (const [x, z, giro] of planta.bancos) {
+    const ponta = (dx: number, dz: number): Ponto => [
+      x + dx * Math.cos(giro) + dz * Math.sin(giro),
+      z - dx * Math.sin(giro) + dz * Math.cos(giro)
+    ]
+    poligono([ponta(-0.9, -0.35), ponta(0.9, -0.35), ponta(0.9, 0.35), ponta(-0.9, 0.35)], fino)
+  }
+
+  // planting, each crown as wide as the plan gives it
+  for (const [x, z, raio] of planta.arvores) {
+    bola(x, z, raio)
     bola(x, z, 0.25)
   }
-  for (const [x, z] of planta.coqueiros) palmeira(x, z, 1.8)
-  for (const [x, z] of planta.arbustos) bola(x, z, 0.45)
+  for (const [x, z, raio] of planta.coqueiros) palmeira(x, z, raio)
+  for (const [x, z, raio] of planta.arbustos) bola(x, z, raio * 0.85)
 }

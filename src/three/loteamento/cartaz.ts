@@ -85,7 +85,8 @@ export function montarCartaz(planta: PlantaCartaz, recursos: Recursos, quadro: Q
     const tipo = Math.floor(r() * 3)
     lugaresDeArvore[tipo].push(lugar(x, 0, z, r() * Math.PI * 2, escala * (0.85 + r() * 0.3)))
   }
-  const coqueiros = [modelos.coqueiro(4), modelos.coqueiro(9)]
+  // crowns over their trunks, so a palm stays in its strip
+  const coqueiros = [modelos.coqueiro(4, 0.15), modelos.coqueiro(9, 0.15)]
   const lugaresDeCoqueiro: THREE.Matrix4[][] = [[], []]
   const coqueiro = (x: number, z: number, escala = 1) => {
     lugaresDeCoqueiro[Math.floor(r() * 2)].push(lugar(x, 0, z, r() * Math.PI * 2, escala * (0.9 + r() * 0.2)))
@@ -170,8 +171,8 @@ export function montarCartaz(planta: PlantaCartaz, recursos: Recursos, quadro: Q
   // the planted strip between the sidewalk and the parking
   const { canteiro, vagas, comercio: lojasArea } = planta
   chao(grama, canteiro, 0.1)
-  for (let z = canteiro.z0 + 2.4; z < canteiro.z1 - 1; z += 5) coqueiro((canteiro.x0 + canteiro.x1) / 2, z, 0.5)
-  for (let z = canteiro.z0 + 0.6; z < canteiro.z1; z += 1.4) arbusto(canteiro.x0 + 0.5 + r() * 1.2, z, 0.75)
+  for (let z = canteiro.z0 + 2.4; z < canteiro.z1 - 1; z += 5) coqueiro((canteiro.x0 + canteiro.x1) / 2, z, 0.34)
+  for (let z = canteiro.z0 + 0.6; z < canteiro.z1; z += 1.4) arbusto(canteiro.x0 + 0.5 + r() * 0.9, z, 0.75)
 
   // parking: six spaces, six cars, read from the door up
   const primeira = vagas[0]
@@ -314,8 +315,8 @@ export function montarCartaz(planta: PlantaCartaz, recursos: Recursos, quadro: Q
   // the leisure ground: green around the deck and the courts, palms on both sides
   chao(grama, { x0: faixaLotes.x0, x1: largura - 0.3, z0: deck.z0 - 0.4, z1: lotes[0].z0 - 0.4 }, 0.1)
   for (let z = deck.z0 + 1.4; z < lotes[0].z0 - 1.6; z += 4) {
-    coqueiro(faixaLotes.x0 + 0.9, z, 0.5)
-    coqueiro(faixaLotes.x1 - 0.9, z + 1.4, 0.5)
+    coqueiro(faixaLotes.x0 + 1.2, z, 0.32)
+    coqueiro(faixaLotes.x1 - 1.3, z + 1.4, 0.34)
     arbusto(faixaLotes.x0 + 1, z + 2, 0.85)
     arbusto(faixaLotes.x1 - 1, z + 3.2, 0.85)
   }
@@ -347,7 +348,7 @@ export function montarCartaz(planta: PlantaCartaz, recursos: Recursos, quadro: Q
   ]) {
     m.caixa(cor(0x2f4b3c, { roughness: 0.8 }), 1.1, 0.5, 1.1, mesa[0] + dx, 0.55, mesa[1] + dz)
   }
-  coqueiro(palmeira[0], palmeira[1], 0.85)
+  coqueiro(palmeira[0], palmeira[1], 0.42)
   for (const x of [mesa[0] + 3.4, mesa[0] + 5]) modelos.movel(m, 'plant-pot', x, 0.18, deck.z1 - 1)
 
   // two sand courts side by side

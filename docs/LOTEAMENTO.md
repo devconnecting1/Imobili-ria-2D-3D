@@ -17,7 +17,10 @@ There are two ways to lay the sheets out:
   distance to the gatehouse and the total area come from the project; the length
   of the land follows from the area. Everything else takes a usual size (street
   6 m with 1 m sidewalks, shops 6 x 12 m, parking 2.5 x 5 m, courts 8 x 16 m on
-  12 x 20 m of sand) and is marked with an asterisk, to be confirmed.
+  11 x 20 m of sand) and is marked with an asterisk, to be confirmed. The square
+  takes what is left of the length: a walking loop with the playground, a gazebo
+  and benches inside it, a pergola and picnic tables in its corners. No tree,
+  palm or bush is drawn over a wall, a court, the deck, a parking bay or a path.
 - "As in the art": a sheet like the one the client drew, with the long
   stretches made short so the whole land fits, and a note that it is not to scale.
 

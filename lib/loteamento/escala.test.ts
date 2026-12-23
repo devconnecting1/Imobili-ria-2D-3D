@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EXEMPLO, lerLoteamento } from './linear'
-import { areaDaPlanta, escalaDaFolha, plantaEmEscala, type PlantaEscala, type Retangulo } from './escala'
+import { areaDaPlanta, escalaDaFolha, plantaEmEscala, type Copa, type PlantaEscala, type Retangulo } from './escala'
 
 const monte = lerLoteamento('#nome=Teste&lotes=40&frente=10&prof=30&guarita=160&area=24000')
 
@@ -37,22 +37,46 @@ test('lays the areas from the public road to the square, as on the art', () => {
   }
 })
 
-/** How far the crowns reach from the trunk, at the sizes the 3D draws them */
-const COPA = { arvores: 2.1, coqueiros: 2.4 }
+const copas = (p: PlantaEscala): Copa[] => [...p.arvores, ...p.coqueiros, ...p.arbustos]
 
-function dentro(p: PlantaEscala, x: number, z: number, raio: number) {
-  const largura = z < p.guaritaZ ? p.frente : p.largura
-  return x + raio <= largura + 0.1 && x - raio >= -0.1 && z + raio <= p.comprimento + 0.1
+/** How deep a crown reaches into a rectangle */
+function invade([x, z, raio]: Copa, r: Retangulo) {
+  return raio - Math.hypot(x - Math.min(Math.max(x, r.x0), r.x1), z - Math.min(Math.max(z, r.z0), r.z1))
 }
 
-test('no tree or palm crown reaches over a wall', () => {
-  for (const dados of [monte, EXEMPLO]) {
+test('nothing planted is drawn over a wall, a court, the deck, a parking bay, a building or a path', () => {
+  const casos = [monte, EXEMPLO, { ...EXEMPLO, profundidade: 8, lotes: 100 }, { ...EXEMPLO, lotes: 1, area: 0 }]
+  for (const dados of casos) {
     const p = plantaEmEscala(dados)
-    for (const [x, z] of p.arvores) assert.ok(dentro(p, x, z, COPA.arvores), `tree at ${x}, ${z}`)
-    for (const [x, z] of p.coqueiros) {
-      // the palms beside the street may lean over it, never over a wall on the right
-      assert.ok(x + COPA.coqueiros <= (z < p.guaritaZ ? p.frente : p.largura) + 0.1, `palm at ${x}, ${z}`)
+    const rua = { x0: 0, x1: p.corredor, z0: p.estrada.z0, z1: p.fimDaRua }
+    const construido = [rua, ...p.vagas, p.passeio, p.comercio, p.guarita, p.deck, ...p.quadras, p.parquinho]
+    construido.push(...p.entrada, ...p.quiosques, ...p.pergoladosDaPraca, { ...p.faixaLotes, z0: p.lotes[0].z0, z1: p.lotes.at(-1)!.z1 })
+    for (const copa of copas(p)) {
+      const [x, z, raio] = copa
+      const parede = z < p.guaritaZ ? p.frente : p.largura
+      assert.ok(x - raio >= -1e-9 && x + raio <= parede + 1e-9, `over a side wall at ${x}, ${z}`)
+      assert.ok(z + raio <= p.comprimento + 1e-9, `over the back wall at ${x}, ${z}`)
+      for (const r of construido) assert.ok(invade(copa, r) <= 1e-9, `at ${x}, ${z} over ${JSON.stringify(r)}`)
     }
+  }
+})
+
+test('the square of a large land is full: playground, gazebo, places to sit and flowers', () => {
+  const p = plantaEmEscala(monte)
+  assert.equal(p.torres.length, 2)
+  assert.equal(p.balancos.length, 1)
+  assert.equal(p.gangorras.length, 2)
+  assert.equal(p.giras.length, 1)
+  assert.equal(p.quiosques.length, 1)
+  assert.equal(p.pergoladosDaPraca.length, 1)
+  assert.equal(p.convivencias.length, 1)
+  assert.ok(p.mesasDaPraca.length >= 2)
+  assert.ok(p.floreiras.length >= 6)
+  assert.ok(p.bancos.length >= 10)
+  const naPraca = copas(p).filter(([, z]) => z > p.praca.z0)
+  assert.ok(naPraca.length >= 40, `${naPraca.length} plants in the square`)
+  for (const r of [p.parquinho, ...p.quiosques, ...p.pergoladosDaPraca]) {
+    assert.ok(r.x0 > 0 && r.x1 < p.largura && r.z0 > p.praca.z0 && r.z1 < p.praca.z1, JSON.stringify(r))
   }
 })
 

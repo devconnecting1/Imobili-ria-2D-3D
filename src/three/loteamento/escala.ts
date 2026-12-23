@@ -4,7 +4,14 @@
  * a time, so a very long land still comes out sharp.
  */
 import * as THREE from 'three'
-import { escalaDaFolha, type PlantaEscala, type Ponto, type Retangulo } from '../../../lib/loteamento/escala'
+import {
+  escalaDaFolha,
+  PISTA_DA_PRACA,
+  type Copa,
+  type PlantaEscala,
+  type Ponto,
+  type Retangulo
+} from '../../../lib/loteamento/escala'
 import { clarao } from './cartaz'
 import type { Recursos } from './cena'
 import * as modelos from './modelos'
@@ -14,6 +21,18 @@ export interface MaqueteEmEscala {
   cena: THREE.Scene
   sol: THREE.DirectionalLight
   descartar: () => void
+}
+
+/** A full, round bush: from above it covers the circle the plan gives it */
+function moita(semente: number) {
+  const m = new Montagem()
+  const folhas = [cor(0x86a85c), cor(0x6f9150), cor(0x9bb866)]
+  m.tufo(folhas[semente % 3], 0.65, 0, 0.45, 0, semente, 0.8)
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + semente
+    m.tufo(folhas[(semente + i) % 3], 0.45, Math.cos(a) * 0.55, 0.35, Math.sin(a) * 0.55, semente + i * 5)
+  }
+  return m.partes()
 }
 
 export function montarEmEscala(planta: PlantaEscala, recursos: Recursos): MaqueteEmEscala {
@@ -304,58 +323,139 @@ export function montarEmEscala(planta: PlantaEscala, recursos: Recursos): Maquet
   for (const x of [faixaLotes.x0, faixaLotes.x1]) m.caixa(branco, 0.25, 0.02, fim - lotes[0].z0, x, 0.16, (lotes[0].z0 + fim) / 2)
   chao(grama, area(faixaLotes.x0, fim, largura, praca.z0), 0.12)
 
-  // the square: a looping path, playground, kiosk, swings and planting
-  const { volta, torres, quiosque, balanco, pergoladoDaPraca: sombra } = planta
+  // the square: a walking loop, the playground inside it and places to sit
+  const { volta, parquinho, entrada } = planta
   chao(grama, praca, 0.2)
   const caminho = cor(0xd9d3c4, { roughness: 0.9 })
-  const anel = new THREE.RingGeometry(0.82, 1, 72)
-  anel.rotateX(-Math.PI / 2)
-  anel.scale(volta.rx + 0.4, 1, volta.rz + 0.4)
-  m.juntar(caminho, anel, lugar(volta.x, 0.24, volta.z))
-  m.chao(caminho, rua.x0 + 1.5, praca.z0, rua.x1 - 1.5, volta.z, 0.23)
-  m.chao(caminho, rua.x1 - 1.5, volta.z - 1, volta.x - volta.rx + 1.4, volta.z + 1, 0.235)
-  torres.forEach(([x, z], i) => {
-    for (const dx of [-1.2, 1.2]) for (const dz of [-1.2, 1.2]) m.caixa(vermelho, 0.18, 2.6, 0.18, x + dx, 1.3, z + dz)
-    const cone = new THREE.ConeGeometry(2.1, 1.3, 4)
-    cone.rotateY(Math.PI / 4)
-    m.juntar(cor(i ? 0xe2b93b : 0xc0392b, { roughness: 0.5 }), cone, lugar(x, 3.3, z))
-    m.caixa(cor(0x2aa6a0, { roughness: 0.35 }), 0.9, 0.12, 3.2, x, 0.9, z - 2.4, { x: -0.4 })
-  })
-  const bz = (balanco.z0 + balanco.z1) / 2
-  for (const x of [balanco.x0, (balanco.x0 + balanco.x1) / 2, balanco.x1]) {
-    for (const dz of [-1, 1]) m.cilindro(escuro, 0.09, 0.09, 2.8, x, 1.35, bz + dz * 0.5, 8, { x: -dz * 0.3 })
-  }
-  m.caixa(escuro, balanco.x1 - balanco.x0, 0.14, 0.14, (balanco.x0 + balanco.x1) / 2, 2.7, bz)
-  for (const x of [balanco.x0 + 1.7, balanco.x1 - 1.7]) m.caixa(vermelho, 0.8, 0.1, 0.4, x, 0.7, bz)
-  const qx = (quiosque.x0 + quiosque.x1) / 2
-  const qz = (quiosque.z0 + quiosque.z1) / 2
-  for (const x of [quiosque.x0 + 0.3, quiosque.x1 - 0.3]) {
-    for (const z of [quiosque.z0 + 0.3, quiosque.z1 - 0.3]) m.caixa(madeira, 0.25, 3, 0.25, x, 1.5, z)
-  }
-  const cobertura = new THREE.ConeGeometry(Math.SQRT2, 1, 4)
-  cobertura.rotateY(Math.PI / 4)
-  cobertura.scale((quiosque.x1 - quiosque.x0) / 2, 1.4, (quiosque.z1 - quiosque.z0) / 2)
-  m.juntar(cor(0x3f7fb5, { roughness: 0.45, metalness: 0.2 }), cobertura, lugar(qx, 3.7, qz))
-  const sw = sombra.x1 - sombra.x0
-  const sd = sombra.z1 - sombra.z0
-  modelos.pergolado(m, sombra.x0 + sw / 2, sombra.z0 + sd / 2, sw, sd)
-  canteiroDeFlores(volta.x, volta.z, volta.rx * 0.4, 1.6, 90)
-  canteiroDeFlores(4, praca.z0 + 3, 2.4, 1.6, 40)
-  mundo.add(repetir(modelos.banco(), modelos.lugares(planta.bancos, 0.2)))
+  const anel = new THREE.Shape()
+  anel.absellipse(0, 0, volta.rx, volta.rz, 0, Math.PI * 2, false, 0)
+  const miolo = new THREE.Path()
+  miolo.absellipse(0, 0, volta.rx - PISTA_DA_PRACA, volta.rz - PISTA_DA_PRACA, 0, Math.PI * 2, true, 0)
+  anel.holes.push(miolo)
+  const pista = new THREE.ShapeGeometry(anel, 64)
+  pista.rotateX(-Math.PI / 2)
+  m.juntar(caminho, pista, lugar(volta.x, 0.24, volta.z))
+  for (const trecho of entrada) chao(caminho, trecho, 0.23)
 
-  // planting, in the places the plan gives
-  // sizes kept small enough for no crown to reach over a wall
-  const semear = (pontos: Ponto[], partes: ReturnType<typeof modelos.arvore>[], escala: number) => {
+  const disco = (material: THREE.Material, x: number, z: number, raio: number, y: number, alto = 0.06) =>
+    m.cilindro(material, raio, raio, alto, x, y, z, 40)
+  const amarelinho = cor(0xe2b93b, { roughness: 0.5 })
+  const turquesa = cor(0x2aa6a0, { roughness: 0.35 })
+  const lonaClara = cor(0xf3ecd8, { roughness: 0.85 })
+  const lonaVerde = cor(0x3f7a5c, { roughness: 0.85 })
+
+  // playground on its sand floor, edged in stone
+  chao(areiaQuadra, parquinho, 0.26)
+  const px0 = parquinho.x0
+  const px1 = parquinho.x1
+  for (const z of [parquinho.z0, parquinho.z1]) m.caixa(pedra, px1 - px0 + 0.4, 0.3, 0.4, (px0 + px1) / 2, 0.2, z)
+  for (const x of [px0, px1]) m.caixa(pedra, 0.4, 0.3, parquinho.z1 - parquinho.z0, x, 0.2, (parquinho.z0 + parquinho.z1) / 2)
+  planta.torres.forEach(([x, z], i) => {
+    const telha2 = i ? amarelinho : vermelho
+    for (const dx of [-1.6, 1.6]) for (const dz of [-1.6, 1.6]) m.caixa(madeira, 0.24, 2.8, 0.24, x + dx, 1.4, z + dz)
+    m.caixa(madeira, 3.6, 0.2, 3.6, x, 1.3, z)
+    const cone = new THREE.ConeGeometry(2.5, 1.5, 4)
+    cone.rotateY(Math.PI / 4)
+    m.juntar(telha2, cone, lugar(x, 3.5, z))
+    m.caixa(turquesa, 1.4, 0.16, 3.4, x, 0.95, z - 3.2, { x: -0.38 })
+    for (const dx of [-0.75, 0.75]) m.caixa(branco, 0.14, 0.3, 3.4, x + dx, 1.05, z - 3.2, { x: -0.38 })
+  })
+  for (const b of planta.balancos) {
+    const bz = (b.z0 + b.z1) / 2
+    for (const x of [b.x0, (b.x0 + b.x1) / 2, b.x1]) {
+      for (const dz of [-1, 1]) m.cilindro(escuro, 0.14, 0.14, 3, x, 1.45, bz + dz * 0.7, 8, { x: -dz * 0.34 })
+    }
+    m.caixa(vermelho, b.x1 - b.x0 + 0.3, 0.24, 0.3, (b.x0 + b.x1) / 2, 2.95, bz)
+    for (const x of [b.x0 + 1.4, b.x0 + 3.45, b.x0 + 5.5, b.x0 + 7.55]) m.caixa(amarelinho, 0.9, 0.12, 0.7, x, 0.7, bz)
+  }
+  planta.gangorras.forEach(([x, z], i) => {
+    m.cilindro(escuro, 0.3, 0.3, 0.9, x, 0.55, z, 12, { x: Math.PI / 2 })
+    m.caixa(i ? turquesa : amarelinho, 3.8, 0.16, 0.55, x, 0.95, z)
+    for (const lado of [-1.7, 1.7]) m.caixa(vermelho, 0.5, 0.24, 0.65, x + lado, 1.08, z)
+  })
+  for (const [x, z] of planta.giras) {
+    disco(vermelho, x, z, 1.7, 0.6, 0.18)
+    disco(amarelinho, x, z, 1.1, 0.72, 0.1)
+    for (const giro of [0, Math.PI / 2]) m.caixa(branco, 3.2, 0.12, 0.14, x, 1.25, z, { y: giro })
+    m.cilindro(escuro, 0.16, 0.16, 1.2, x, 0.9, z, 10)
+  }
+
+  // the gazebo on its paved floor, the pergola and the picnic tables
+  const telhado4 = cor(0x3f7fb5, { roughness: 0.45, metalness: 0.2 })
+  for (const q of planta.quiosques) {
+    const qx = (q.x0 + q.x1) / 2
+    const qz = (q.z0 + q.z1) / 2
+    chao(caminho, area(q.x0 - 0.8, q.z0 - 0.8, q.x1 + 0.8, q.z1 + 0.8), 0.27)
+    for (const x of [q.x0 + 0.4, q.x1 - 0.4]) {
+      for (const z of [q.z0 + 0.4, q.z1 - 0.4]) m.caixa(madeira, 0.3, 3, 0.3, x, 1.5, z)
+    }
+    const cobertura = new THREE.ConeGeometry(Math.SQRT2, 1, 4)
+    cobertura.rotateY(Math.PI / 4)
+    cobertura.scale((q.x1 - q.x0) / 2, 1.8, (q.z1 - q.z0) / 2)
+    m.juntar(telhado4, cobertura, lugar(qx, 3.9, qz))
+  }
+  const mesa = (x: number, z: number, comSombra: boolean) => {
+    disco(creme, x, z, 0.9, 0.9, 0.1)
+    m.cilindro(escuro, 0.1, 0.1, 0.75, x, 0.5, z, 8)
+    for (const [dx, dz] of [
+      [-1.5, 0],
+      [1.5, 0],
+      [0, -1.5],
+      [0, 1.5]
+    ]) {
+      m.caixa(cadeira, 0.6, 0.45, 0.6, x + dx, 0.5, z + dz)
+    }
+    if (comSombra) guardaSol(x, z)
+  }
+  // an umbrella in wedges of two colours, so it reads as one from straight above
+  function guardaSol(x: number, z: number) {
+    for (let i = 0; i < 8; i++) {
+      const gomo = new THREE.ConeGeometry(1.7, 0.6, 1, 1, true, (i * Math.PI) / 4, Math.PI / 4)
+      m.juntar(i % 2 ? lonaClara : lonaVerde, gomo, lugar(x, 2.5, z))
+    }
+    disco(lonaVerde, x, z, 0.25, 2.85, 0.12)
+  }
+  for (const s of planta.pergoladosDaPraca) {
+    const w = s.x1 - s.x0
+    const d = s.z1 - s.z0
+    chao(pisoDeck, s, 0.27)
+    modelos.pergolado(m, s.x0 + w / 2, s.z0 + d / 2, w, d)
+    for (const x of [s.x0 + 2.1, s.x1 - 2.1]) mesa(x, s.z0 + d / 2, false)
+  }
+  for (const [x, z] of planta.mesasDaPraca) mesa(x, z, true)
+
+  // flowers: round beds, and a gathering place around one of them
+  const canteiroRedondo = (x: number, z: number, raio: number) => {
+    disco(pedra, x, z, raio, 0.32, 0.3)
+    disco(grama, x, z, raio - 0.25, 0.5, 0.08)
+    const quantas = Math.round(raio * raio * 24)
+    for (let i = 0; i < quantas; i++) {
+      const a = r() * Math.PI * 2
+      const d = Math.sqrt(r()) * (raio - 0.4)
+      m.tufo(flores[i % 3], 0.2 + r() * 0.12, x + Math.cos(a) * d, 0.68, z + Math.sin(a) * d, i, 0.7, 0)
+    }
+  }
+  for (const c of planta.convivencias) {
+    disco(caminho, c.x, c.z, c.r, 0.27)
+    canteiroRedondo(c.x, c.z, 1.7)
+  }
+  for (const f of planta.floreiras) canteiroRedondo(f.x, f.z, f.r)
+  mundo.add(repetir(modelos.banco(), modelos.lugares(planta.bancos, 0.3)))
+
+  // planting, in the places and at the sizes the plan gives, so no crown
+  // is drawn over a wall, a court or a parking bay
+  const semear = (copas: Copa[], partes: ReturnType<typeof modelos.arvore>[], alcance: number) => {
     partes.forEach((parte, tipo) => {
-      const onde = pontos
+      const onde = copas
         .filter((_, i) => i % partes.length === tipo)
-        .map(([x, z]) => lugar(x, 0, z, r() * Math.PI * 2, escala * (0.9 + r() * 0.2)))
+        .map(([x, z, raio]) => lugar(x, 0, z, r() * Math.PI * 2, (raio / alcance) * (0.93 + r() * 0.07)))
       mundo.add(repetir(parte, onde))
     })
   }
-  semear(planta.arvores, [modelos.arvore(1), modelos.arvore(2), modelos.arvore(3)], 0.85)
-  semear(planta.coqueiros, [modelos.coqueiro(4), modelos.coqueiro(9)], 0.72)
-  semear(planta.arbustos, [modelos.arbusto(2), modelos.arbusto(5)], 1)
+  // how far each model reaches from its trunk, at its own size
+  semear(planta.arvores, [modelos.arvore(1), modelos.arvore(2), modelos.arvore(3)], 2.3)
+  semear(planta.coqueiros, [modelos.coqueiro(4, 0.15), modelos.coqueiro(9, 0.15)], 3.15)
+  semear(planta.arbustos, [moita(2), moita(5)], 1.1)
 
   mundo.add(m.grupo(), ...claroes)
 

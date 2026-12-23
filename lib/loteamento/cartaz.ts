@@ -131,14 +131,14 @@ export function plantaDoCartaz(dados: Loteamento): PlantaCartaz {
     guarita: { x0: 16, x1: 26, z0: 47, z1: 53.4 },
     cancela: 49,
     passagem: { x0: 26, x1: 49.7, z0: 50.5, z1: 53.2 },
-    deck: { x0: 17, x1: 47.6, z0: 56.2, z1: 65.4 },
+    deck: { x0: 17.8, x1: 46.8, z0: 56.2, z1: 65.4 },
     pergolado: { x0: 31, x1: 42, z0: 58, z1: 63 },
     churrasqueira: { x0: 43.2, x1: 46, z0: 59, z1: 62.4 },
     mesa: [23.6, 60.6],
     palmeira: [19.4, 61.4],
     quadras: [
-      { x0: 17.6, x1: 31.6, z0: 66.8, z1: 78.6 },
-      { x0: 33.2, x1: 47.2, z0: 66.8, z1: 78.6 }
+      { x0: 18.2, x1: 31.6, z0: 66.8, z1: 78.6 },
+      { x0: 33.2, x1: 46.6, z0: 66.8, z1: 78.6 }
     ],
     faixaLotes: { x0: 15.4, x1: 49.4 },
     lotes,
