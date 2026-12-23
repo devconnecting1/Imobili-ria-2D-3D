@@ -458,6 +458,16 @@
     "plan": "2D 彩色平面图",
     "model": "3D",
     "afterPlan": "之后：2D 彩色平面图",
+    "parts": {
+      "title": "第 {n} 部分（共 {total} 部分）",
+      "map": "整块土地：各部分位置",
+      "entrance": "入口",
+      "shops": "商业区",
+      "leisure": "休闲区",
+      "lots": "{from} 至 {to} 号地块",
+      "lot": "{from} 号地块",
+      "square": "广场"
+    },
     "areas": {
       "parking": "停车场",
       "shops": "商业区",

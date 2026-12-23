@@ -458,6 +458,16 @@
     "plan": "Planta humanizada 2D",
     "model": "3D",
     "afterPlan": "Depois: planta humanizada 2D",
+    "parts": {
+      "title": "Parte {n} de {total}",
+      "map": "O terreno inteiro: onde fica cada parte",
+      "entrance": "entrada",
+      "shops": "área comercial",
+      "leisure": "lazer",
+      "lots": "lotes {from} a {to}",
+      "lot": "lote {from}",
+      "square": "praça"
+    },
     "areas": {
       "parking": "Estacionamento",
       "shops": "Área comercial",

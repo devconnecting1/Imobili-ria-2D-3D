@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { Loteamento } from '@/lib/loteamento/linear'
-import { linhasDaPlanta } from '@/lib/loteamento/metros'
+import { conteudoDoTrecho, linhasDaPlanta, terrenoInteiro, type Trecho } from '@/lib/loteamento/metros'
 import type { NomeDaVista } from '@blueprint3d/three/loteamento/vistas'
 
 export interface PedidoDeFoto {
@@ -20,13 +20,15 @@ export type Modo = 'planta' | '3d'
 export interface MaqueteHandle {
   /** One picture for each request, or null while the 3D is not ready */
   fotografar: (pedidos: PedidoDeFoto[]) => HTMLCanvasElement[] | null
-  /** The rows of the humanized plan, or null while it is not ready */
+  /** The map and the parts of the humanized plan, or null while it is not ready */
   linhas: () => HTMLCanvasElement[] | null
 }
 
 /** The humanized plan is cut into this many rows, each this wide in pixels at most */
 export const LINHAS_DA_PLANTA = 3
 export const LARGURA_DA_PLANTA = 2352
+/** The app's locale names that the browser would read as something else */
+const IDIOMAS: Record<string, string> = { zh: 'zh-CN', tw: 'zh-TW' }
 
 interface Motor {
   ir: (vista: NomeDaVista) => void
@@ -87,6 +89,31 @@ export function Maquete({
     [t]
   )
 
+  const idioma = useLocale()
+  const cabecalhos = useMemo(() => {
+    const lista = new Intl.ListFormat(IDIOMAS[idioma] ?? idioma, { type: 'conjunction' })
+    const numero = (n: number) => String(n).padStart(2, '0')
+    return {
+      mapa: t('parts.map'),
+      parte: (n: number, total: number) => t('parts.title', { n, total }),
+      conteudo: (planta: Parameters<typeof conteudoDoTrecho>[0], trecho: Trecho) => {
+        const { entrada, comercio, lazer, lotes, praca } = conteudoDoTrecho(planta, trecho)
+        return lista.format(
+          [
+            entrada && t('parts.entrance'),
+            comercio && t('parts.shops'),
+            lazer && t('parts.leisure'),
+            lotes &&
+              (lotes.de === lotes.ate
+                ? t('parts.lot', { from: numero(lotes.de) })
+                : t('parts.lots', { from: numero(lotes.de), to: numero(lotes.ate) })),
+            praca && t('parts.square')
+          ].filter((item): item is string => Boolean(item))
+        )
+      }
+    }
+  }, [t, idioma])
+
   useEffect(() => {
     const alvoDoDesenho = caixa.current
     if (!alvoDoDesenho) return
@@ -97,15 +124,23 @@ export function Maquete({
     setPorDentro(false)
 
     async function montar(dentroDe: HTMLDivElement) {
-      const [THREE, { OrbitControls }, { montarMaquete }, { enquadrar, preparar }, { fotografarDeCima }, { rotular }] =
-        await Promise.all([
-          import('three'),
-          import('three/examples/jsm/controls/OrbitControls.js'),
-          import('@blueprint3d/three/loteamento/cena'),
-          import('@blueprint3d/three/loteamento/vistas'),
-          import('@blueprint3d/three/loteamento/planta'),
-          import('./rotulos')
-        ])
+      const [
+        THREE,
+        { OrbitControls },
+        { montarMaquete },
+        { enquadrar, preparar },
+        { fotografarDeCima },
+        { rotular },
+        { montarPartes }
+      ] = await Promise.all([
+        import('three'),
+        import('three/examples/jsm/controls/OrbitControls.js'),
+        import('@blueprint3d/three/loteamento/cena'),
+        import('@blueprint3d/three/loteamento/vistas'),
+        import('@blueprint3d/three/loteamento/planta'),
+        import('./rotulos'),
+        import('./partes')
+      ])
       if (cancelado) return
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -198,11 +233,16 @@ export function Maquete({
       const trechos = linhasDaPlanta(maquete.planta, LINHAS_DA_PLANTA)
       const linhas = fotografarDeCima(maquete, renderer, trechos, LARGURA_DA_PLANTA)
       rotular(linhas, maquete.planta, dados, nomes)
-      const desenhos = linhas.map((linha) => linha.canvas)
-      for (const desenho of desenhos) {
-        // rows keep the same scale on screen too
-        desenho.style.width = `${(desenho.width / LARGURA_DA_PLANTA) * 100}%`
-      }
+      // the whole land in one thin strip, to show where each row is
+      const inteiro = [terrenoInteiro(maquete.planta)]
+      const [mapa] = fotografarDeCima(maquete, renderer, inteiro, LARGURA_DA_PLANTA)
+      const desenhos = montarPartes(mapa, linhas, maquete.planta, LARGURA_DA_PLANTA, {
+        ...cabecalhos,
+        conteudo: (trecho) => cabecalhos.conteudo(maquete.planta, trecho)
+      })
+      // on a tall screen the rows are dragged sideways, while the map stays put
+      desenhos[0].className = 'sticky left-0 w-full portrait:w-1/3'
+      for (const desenho of desenhos.slice(1)) desenho.className = 'w-full'
       planta.current?.replaceChildren(...desenhos)
       maquete.telhados(true)
       renderer.setPixelRatio(proporcao)
@@ -264,7 +304,7 @@ export function Maquete({
       cancelado = true
       limpar()
     }
-  }, [dados, nomes])
+  }, [dados, nomes, cabecalhos])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">

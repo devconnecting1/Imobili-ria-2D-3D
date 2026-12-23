@@ -458,6 +458,16 @@
     "plan": "2D humanized plan",
     "model": "3D",
     "afterPlan": "After: 2D humanized plan",
+    "parts": {
+      "title": "Part {n} of {total}",
+      "map": "The whole land: where each part is",
+      "entrance": "entrance",
+      "shops": "shops",
+      "leisure": "leisure",
+      "lots": "lots {from} to {to}",
+      "lot": "lot {from}",
+      "square": "square"
+    },
     "areas": {
       "parking": "Parking",
       "shops": "Shops",

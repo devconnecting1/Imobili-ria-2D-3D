@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EXEMPLO, lerLoteamento } from './linear'
-import { casaDoLote, linhasDaPlanta, plantaEmMetros } from './metros'
+import {
+  casaDoLote,
+  conteudoDoTrecho,
+  linhasDaPlanta,
+  plantaEmMetros,
+  terrenoInteiro
+} from './metros'
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`)
 
@@ -51,4 +57,23 @@ test('cuts the plan into rows of the same length that never split a lot', () => 
       assert.ok(!(lote.z0 < linha.z0 - 1e-6 && linha.z0 < lote.z1 - 1e-6), 'a lot is cut')
     }
   }
+})
+
+test('says what each row holds, with every lot in one row only', () => {
+  const planta = plantaEmMetros(lerLoteamento('#nome=Teste&lotes=40&frente=10&prof=30&guarita=160'))
+  const [primeira, segunda, terceira] = linhasDaPlanta(planta, 3).map((linha) =>
+    conteudoDoTrecho(planta, linha)
+  )
+  assert.deepEqual(primeira, {
+    entrada: true,
+    comercio: true,
+    lazer: true,
+    lotes: null,
+    praca: false
+  })
+  assert.equal(segunda.lotes!.de, 1)
+  assert.equal(terceira.lotes!.de, segunda.lotes!.ate + 1)
+  assert.equal(terceira.lotes!.ate, 40)
+  assert.equal(terceira.praca, true)
+  assert.equal(conteudoDoTrecho(planta, terrenoInteiro(planta)).lotes!.ate, 40)
 })

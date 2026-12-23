@@ -105,6 +105,24 @@ export function plantaEmMetros(dados: Loteamento): Planta3D {
   }
 }
 
+/** What the plan shows from the public road to past the square */
+export function terrenoInteiro(planta: Planta3D): Trecho {
+  return { z0: planta.estrada - 6, z1: planta.comprimento + 3 }
+}
+
+/** What a row of the plan holds, to say it in its heading */
+export function conteudoDoTrecho(planta: Planta3D, { z0, z1 }: Trecho) {
+  const tem = (area: Trecho) => Math.min(z1, area.z1) - Math.max(z0, area.z0) > 1
+  const lotes = planta.lotes.filter((l) => (l.z0 + l.z1) / 2 >= z0 && (l.z0 + l.z1) / 2 < z1)
+  return {
+    entrada: z0 <= 0 && z1 > 0,
+    comercio: planta.lojas !== null && tem(planta.comercio),
+    lazer: tem({ z0: planta.deck.z0, z1: planta.lazer.z1 }),
+    lotes: lotes.length ? { de: lotes[0].numero, ate: lotes[lotes.length - 1].numero } : null,
+    praca: tem(planta.praca)
+  }
+}
+
 /**
  * Cuts the plan seen from above into rows of the same length, so that a long
  * narrow land stays readable in one picture and the rows line up. A lot is never
@@ -112,8 +130,7 @@ export function plantaEmMetros(dados: Loteamento): Planta3D {
  * stretched over the empty ground outside the land to match them.
  */
 export function linhasDaPlanta(planta: Planta3D, quantas: number): Trecho[] {
-  const inicio = planta.estrada - 6
-  const fim = planta.comprimento + 3
+  const { z0: inicio, z1: fim } = terrenoInteiro(planta)
   const candidatos = [...planta.lotes.map((lote) => lote.z0), planta.praca.z0 - 2]
   // between shops, for a long stretch before the gatehouse
   for (let z = planta.comercio.z0 + 12; z < planta.comercio.z1; z += 12) candidatos.push(z)

@@ -54,9 +54,9 @@ try {
     const after = page.getByRole('img', { name: 'Depois', exact: true })
     await page.locator('[data-estado="pronta"]').waitFor()
     assert.equal(await after.getAttribute('data-lotes'), '40', `${view}: 40 lots`)
-    // the humanized plan, in three rows, is what shows first
+    // the humanized plan is what shows first: a map and three parts
     const rows = page.locator('[data-testid="planta2d"] canvas')
-    assert.equal(await rows.count(), 3, `${view}: the humanized plan`)
+    assert.equal(await rows.count(), 4, `${view}: the humanized plan`)
     const box = await rows.first().boundingBox()
     assert.ok(box.width > 200 && box.height > 30, `${view}: the plan is shown`)
 
@@ -71,7 +71,7 @@ try {
       assert.ok(png.readUInt32BE(20) > minHeight, `${view}: picture height`)
       assert.ok(png.length > 500_000, `${view}: the picture is not empty`)
     }
-    // the drawing and the three rows of the plan
+    // the drawing, the map and the three parts of the plan
     await save(2400, 1400)
 
     // the 3D takes long without a graphics card: one screen is enough for it
@@ -90,7 +90,7 @@ try {
     assert.equal(await page.getByRole('img').count(), 1, `${view}: only the drawing`)
     await page.getByRole('button', { name: 'Depois', exact: true }).click()
     assert.equal(await before.count(), 0, `${view}: only the after side`)
-    assert.equal(await rows.count(), 3, `${view}: the plan is still there`)
+    assert.equal(await rows.count(), 4, `${view}: the plan is still there`)
 
     // the template: another number of lots goes into the address and redraws both
     await page.getByRole('button', { name: 'Editar' }).click()
