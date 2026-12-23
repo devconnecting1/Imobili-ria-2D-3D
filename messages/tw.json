@@ -454,6 +454,17 @@
       "profundidade": "地塊深度（公尺）",
       "ateGuarita": "道路到警衛室（公尺）",
       "area": "總面積（平方公尺）"
+    },
+    "plan": "2D 彩色平面圖",
+    "model": "3D",
+    "afterPlan": "之後：2D 彩色平面圖",
+    "areas": {
+      "parking": "停車場",
+      "shops": "商業區",
+      "gate": "警衛室",
+      "deck": "烤肉露台",
+      "courts": "沙地球場",
+      "square": "廣場和遊樂場"
     }
   }
 }

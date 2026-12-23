@@ -1,12 +1,13 @@
 /**
- * The picture to send: the line drawing on top and the 3D below it, composed in
- * the browser from what the page itself draws.
+ * The picture to send: the line drawing on top and, below it, the humanized plan
+ * or the 3D, composed in the browser from what the page itself draws.
  */
-import type { PedidoDeFoto } from './Maquete'
+import { LARGURA_DA_PLANTA, type PedidoDeFoto } from './Maquete'
 
 export const LARGURA_DA_IMAGEM = 1680
 const MARGEM = 24
 const ENTRE = 16
+const ENTRE_LINHAS = 6
 const TITULO = 30
 const FONTE = 'system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif'
 
@@ -54,16 +55,22 @@ export interface Conteudo {
   local: string
   nota: string
   antes?: { rotulo: string; svg: SVGSVGElement }
-  /** the pictures of FOTOS, with the name of each close-up */
-  depois?: { rotulo: string; fotos: HTMLCanvasElement[]; legendas: string[] }
+  depois?:
+    | { tipo: 'planta'; rotulo: string; linhas: HTMLCanvasElement[] }
+    /** the pictures of FOTOS, with the name of each close-up */
+    | { tipo: '3d'; rotulo: string; fotos: HTMLCanvasElement[]; legendas: string[] }
 }
 
 export async function montarImagem({ nome, local, nota, antes, depois }: Conteudo): Promise<Blob> {
-  const planta = antes ? await desenho(antes.svg, INTEIRA) : null
-  const [geral, ...detalhes] = depois?.fotos ?? []
+  // the plan is drawn wider, so that its houses can be made out
+  const inteira = depois?.tipo === 'planta' ? LARGURA_DA_PLANTA : INTEIRA
+  const planta = antes ? await desenho(antes.svg, inteira) : null
+  const linhas = depois?.tipo === 'planta' ? depois.linhas : []
+  const [geral, ...detalhes] = depois?.tipo === '3d' ? depois.fotos : []
 
   let altura = MARGEM + 76
   if (planta) altura += TITULO + planta.height + ENTRE
+  if (linhas.length) altura += TITULO + linhas.reduce((soma, l) => soma + l.height + ENTRE_LINHAS, 0) + ENTRE
   if (geral) {
     altura += TITULO + geral.height + ENTRE
     for (let i = 0; i < detalhes.length; i += 2) altura += detalhes[i].height + ENTRE
@@ -71,7 +78,7 @@ export async function montarImagem({ nome, local, nota, antes, depois }: Conteud
   altura += 40
 
   const tela = document.createElement('canvas')
-  tela.width = LARGURA_DA_IMAGEM
+  tela.width = inteira + MARGEM * 2
   tela.height = altura
   const ctx = tela.getContext('2d')
   if (!ctx) throw new Error('no 2d canvas')
@@ -81,7 +88,7 @@ export async function montarImagem({ nome, local, nota, antes, depois }: Conteud
   const escrever = (texto: string, x: number, y: number, corpo: number, cor: string, peso = 400) => {
     ctx.fillStyle = cor
     ctx.font = `${peso} ${corpo}px ${FONTE}`
-    ctx.fillText(texto, x, y, INTEIRA)
+    ctx.fillText(texto, x, y, inteira)
   }
   ctx.textBaseline = 'alphabetic'
   escrever(nome, MARGEM, MARGEM + 34, 36, '#15372e', 700)
@@ -96,9 +103,15 @@ export async function montarImagem({ nome, local, nota, antes, depois }: Conteud
     ctx.strokeRect(MARGEM, y, planta.width, planta.height)
     y += planta.height + ENTRE
   }
-  if (depois && geral) {
+  if (depois) {
     escrever(depois.rotulo, MARGEM, y + 22, 22, '#1f1f1f', 700)
     y += TITULO
+  }
+  for (const linha of linhas) {
+    ctx.drawImage(linha, MARGEM, y)
+    y += linha.height + ENTRE_LINHAS
+  }
+  if (depois?.tipo === '3d' && geral) {
     ctx.drawImage(geral, MARGEM, y)
     y += geral.height + ENTRE
     detalhes.forEach((foto, i) => {
@@ -114,6 +127,7 @@ export async function montarImagem({ nome, local, nota, antes, depois }: Conteud
       if (i % 2 === 1 || i === detalhes.length - 1) y += foto.height + ENTRE
     })
   }
+  if (linhas.length) y += ENTRE
   escrever(nota, MARGEM, y + 20, 18, '#666666')
 
   return await new Promise<Blob>((pronto, falhou) => {

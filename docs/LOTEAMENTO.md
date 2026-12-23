@@ -1,17 +1,20 @@
 # Land developments (`/loteamento`)
 
-A page that shows one development twice: as a line drawing (before) and in 3D
-(after). The 3D is drawn by the app itself with its own models: the ready-made
+A page that shows one development twice: as a line drawing (before) and as a
+humanized 2D plan (after), seen straight from above, with a switch to 3D. Both
+"after" views are drawn by the app itself with its own models: the ready-made
 houses from `docs/TEMPLATES.md` (walls, doors, windows, furniture and floors),
 its furniture outdoors, its shopfronts, plus outdoor models made in code
 (streets, walls, gatehouse, courts, playground, trees, palms, cars).
 
-- Drag to turn, pinch or scroll to get closer. Five views: overview, entrance,
-  leisure, lots and square.
-- "See inside" takes the roofs off the houses.
-- "Download picture" saves a PNG, 1680 px wide, with the drawing and, in 3D, the
-  overview and four close-ups. With only "before" or "after" on screen, the
-  picture holds just that.
+- The humanized plan has the roofs off, so rooms and furniture show. It is cut
+  into three rows, never through a lot, so that a long land stays readable.
+  Names of the areas and the lot sizes are written over it.
+- In 3D: drag to turn, pinch or scroll to get closer. Five views: overview,
+  entrance, leisure, lots and square. "See inside" takes the roofs off.
+- "Download picture" saves a PNG with the drawing and what "after" shows: the
+  humanized plan (2400 px wide) or the 3D overview and four close-ups (1680 px).
+  With only "before" or "after" on screen, the picture holds just that.
 
 The layout is for a long, narrow development: the public road at one end, one
 access street along one side, parking and shops up to the gatehouse, a deck and

@@ -10,7 +10,7 @@ import { Link } from '@/i18n/routing'
 import { lerLoteamento } from '@/lib/loteamento/linear'
 import { EditorLoteamento } from './EditorLoteamento'
 import { FOTOS, montarImagem } from './imagem'
-import { Maquete, type MaqueteHandle } from './Maquete'
+import { Maquete, type MaqueteHandle, type Modo } from './Maquete'
 import { PlantaTecnica } from './PlantaTecnica'
 
 type Vista = 'ambos' | 'antes' | 'depois'
@@ -45,6 +45,7 @@ export function LoteamentoView() {
   const [vista, setVista] = useState<Vista>('ambos')
   const [gerando, setGerando] = useState(false)
   const [editando, setEditando] = useState(false)
+  const [modo, setModo] = useState<Modo>('planta')
   const paraBaixar = useRef<HTMLDivElement>(null)
   const maquete = useRef<MaqueteHandle>(null)
 
@@ -57,22 +58,28 @@ export function LoteamentoView() {
       // let the button show that it is working before the pictures are drawn
       await new Promise((pronto) => setTimeout(pronto, 50))
       const svg = paraBaixar.current?.querySelector('svg')
-      const fotos = vista === 'antes' ? null : (maquete.current?.fotografar(FOTOS) ?? null)
-      if (vista !== 'antes' && !fotos) throw new Error('the 3D is not ready')
+      let depois: Parameters<typeof montarImagem>[0]['depois']
+      if (vista !== 'antes') {
+        if (modo === 'planta') {
+          const linhas = maquete.current?.linhas()
+          if (linhas) depois = { tipo: 'planta', rotulo: t('afterPlan'), linhas }
+        } else {
+          const fotos = maquete.current?.fotografar(FOTOS)
+          if (fotos) {
+            const legendas = FOTOS.slice(1).map((foto) =>
+              foto.porDentro ? t('inside') : t(`views.${foto.vista}`)
+            )
+            depois = { tipo: '3d', rotulo: t('after'), fotos, legendas }
+          }
+        }
+        if (!depois) throw new Error('the drawing is not ready')
+      }
       const png = await montarImagem({
         nome: dados.nome,
         local: dados.local,
         nota: t('notToScale'),
         antes: vista !== 'depois' && svg ? { rotulo: t('before'), svg } : undefined,
-        depois: fotos
-          ? {
-              rotulo: t('after'),
-              fotos,
-              legendas: FOTOS.slice(1).map((foto) =>
-                foto.porDentro ? t('inside') : t(`views.${foto.vista}`)
-              )
-            }
-          : undefined
+        depois
       })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(png)
@@ -167,7 +174,7 @@ export function LoteamentoView() {
           )}
         >
           <figcaption className="pb-1 text-xs font-semibold text-foreground">{t('after')}</figcaption>
-          <Maquete ref={maquete} dados={dados} rotulo={t('after')} />
+          <Maquete ref={maquete} dados={dados} rotulo={t('after')} modo={modo} mudarModo={setModo} />
         </figure>
       </main>
 

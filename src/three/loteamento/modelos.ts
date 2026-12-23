@@ -317,6 +317,14 @@ export function comercio(m: Montagem, x0: number, x1: number, z0: number, z1: nu
   const duplo = new THREE.MeshStandardMaterial({ color: 0xc3c8cc, roughness: 0.45, metalness: 0.25, side: THREE.DoubleSide })
   const oitoes = new THREE.MeshStandardMaterial({ color: REBOCO, roughness: 0.9, side: THREE.DoubleSide })
   m.juntar(duplo, arco)
+  // ribs of the metal sheets
+  const nervura = new THREE.MeshStandardMaterial({ color: 0x9aa1a7, roughness: 0.5, side: THREE.DoubleSide })
+  for (let z = z0 + passo / 4; z < z1; z += passo / 2) {
+    const risco = new THREE.CylinderGeometry(raio + 0.02, raio + 0.02, 0.12, 24, 1, true, -abre, abre * 2)
+    risco.rotateX(-Math.PI / 2)
+    risco.translate((frente + x1) / 2, altura + flecha - raio, z)
+    m.juntar(nervura, risco)
+  }
   // gables under the arch
   for (const z of [z0, z1]) {
     const forma = new THREE.Shape()

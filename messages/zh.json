@@ -454,6 +454,17 @@
       "profundidade": "地块深度（米）",
       "ateGuarita": "道路到门卫（米）",
       "area": "总面积（平方米）"
+    },
+    "plan": "2D 彩色平面图",
+    "model": "3D",
+    "afterPlan": "之后：2D 彩色平面图",
+    "areas": {
+      "parking": "停车场",
+      "shops": "商业区",
+      "gate": "门卫室",
+      "deck": "烧烤露台",
+      "courts": "沙地球场",
+      "square": "广场和游乐场"
     }
   }
 }

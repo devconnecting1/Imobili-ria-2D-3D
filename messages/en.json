@@ -454,6 +454,17 @@
       "profundidade": "Lot depth (m)",
       "ateGuarita": "Road to gatehouse (m)",
       "area": "Total area (m²)"
+    },
+    "plan": "2D humanized plan",
+    "model": "3D",
+    "afterPlan": "After: 2D humanized plan",
+    "areas": {
+      "parking": "Parking",
+      "shops": "Shops",
+      "gate": "Gatehouse",
+      "deck": "Barbecue deck",
+      "courts": "Sand courts",
+      "square": "Square and playground"
     }
   }
 }

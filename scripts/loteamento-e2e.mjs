@@ -1,6 +1,6 @@
 // Uses the built site (`bun run build` first) to check /loteamento in a real
-// browser: the drawing and the 3D come from the address, the views and the roof
-// switch work, and the download gives one picture with both.
+// browser: the drawing, the humanized plan and the 3D come from the address, the
+// views and the roof switch work, and the download gives one picture.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -53,29 +53,44 @@ try {
 
     const after = page.getByRole('img', { name: 'Depois', exact: true })
     await page.locator('[data-estado="pronta"]').waitFor()
-    assert.equal(await after.getAttribute('data-lotes'), '40', `${view}: 40 lots in 3D`)
-    const box = await after.locator('canvas').boundingBox()
-    assert.ok(box.width > 200 && box.height > 150, `${view}: the 3D is shown`)
+    assert.equal(await after.getAttribute('data-lotes'), '40', `${view}: 40 lots`)
+    // the humanized plan, in three rows, is what shows first
+    const rows = page.locator('[data-testid="planta2d"] canvas')
+    assert.equal(await rows.count(), 3, `${view}: the humanized plan`)
+    const box = await rows.first().boundingBox()
+    assert.ok(box.width > 200 && box.height > 30, `${view}: the plan is shown`)
 
-    await page.getByRole('button', { name: 'Lotes', exact: true }).click()
-    await page.getByRole('button', { name: 'Ver por dentro' }).click()
+    const save = async (width, minHeight) => {
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: LONG }),
+        page.getByRole('button', { name: 'Baixar imagem' }).click()
+      ])
+      const png = await readFile(await download.path())
+      assert.equal(png.subarray(1, 4).toString(), 'PNG', `${view}: a PNG`)
+      assert.equal(png.readUInt32BE(16), width, `${view}: picture width`)
+      assert.ok(png.readUInt32BE(20) > minHeight, `${view}: picture height`)
+      assert.ok(png.length > 500_000, `${view}: the picture is not empty`)
+    }
+    // the drawing and the three rows of the plan
+    await save(2400, 1400)
 
-    const [download] = await Promise.all([
-      page.waitForEvent('download', { timeout: LONG }),
-      page.getByRole('button', { name: 'Baixar imagem' }).click()
-    ])
-    const png = await readFile(await download.path())
-    assert.equal(png.subarray(1, 4).toString(), 'PNG', `${view}: a PNG`)
-    assert.equal(png.readUInt32BE(16), 1680, `${view}: picture width`)
-    // the drawing, the overview and two rows of close-ups
-    assert.ok(png.readUInt32BE(20) > 2000, `${view}: picture height`)
-    assert.ok(png.length > 500_000, `${view}: the picture is not empty`)
+    // the 3D takes long without a graphics card: one screen is enough for it
+    if (viewport.width > 1000) {
+      await page.getByRole('button', { name: '3D', exact: true }).click()
+      const canvas = await page.locator('[data-estado="pronta"] canvas:visible').first().boundingBox()
+      assert.ok(canvas.width > 200 && canvas.height > 150, `${view}: the 3D is shown`)
+      await page.getByRole('button', { name: 'Lotes', exact: true }).click()
+      await page.getByRole('button', { name: 'Ver por dentro' }).click()
+      // the drawing, the overview and two rows of close-ups
+      await save(1680, 2000)
+      await page.getByRole('button', { name: 'Planta humanizada 2D', exact: true }).click()
+    }
 
     await page.getByRole('button', { name: 'Antes', exact: true }).click()
     assert.equal(await page.getByRole('img').count(), 1, `${view}: only the drawing`)
     await page.getByRole('button', { name: 'Depois', exact: true }).click()
-    assert.equal(await before.count(), 0, `${view}: only the 3D`)
-    await page.locator('[data-estado="pronta"] canvas').waitFor()
+    assert.equal(await before.count(), 0, `${view}: only the after side`)
+    assert.equal(await rows.count(), 3, `${view}: the plan is still there`)
 
     // the template: another number of lots goes into the address and redraws both
     await page.getByRole('button', { name: 'Editar' }).click()

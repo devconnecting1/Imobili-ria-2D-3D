@@ -454,6 +454,17 @@
       "profundidade": "Fundo do lote (m)",
       "ateGuarita": "Da estrada até a guarita (m)",
       "area": "Área total (m²)"
+    },
+    "plan": "Planta humanizada 2D",
+    "model": "3D",
+    "afterPlan": "Depois: planta humanizada 2D",
+    "areas": {
+      "parking": "Estacionamento",
+      "shops": "Área comercial",
+      "gate": "Guarita",
+      "deck": "Deck e churrasqueiras",
+      "courts": "Quadras de areia",
+      "square": "Praça e playground"
     }
   }
 }

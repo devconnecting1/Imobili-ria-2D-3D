@@ -183,12 +183,10 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
   mundo.add(repetir(modelos.poste(), modelos.lugares(postes)))
 
   // shops and their parking before the gatehouse
-  const { comercio } = planta
-  const fundoDoComercio = faixaLotes.x1 - 0.2
-  const frenteDoComercio = Math.max(faixaLotes.x0 + 6, fundoDoComercio - 12)
-  // a narrow or short stretch has no room for shops and their parking
-  if (comercio.z1 - comercio.z0 >= 14 && fundoDoComercio - frenteDoComercio >= 7) {
-    modelos.comercio(m, frenteDoComercio, fundoDoComercio, comercio.z0, comercio.z1)
+  const { comercio, lojas } = planta
+  if (lojas) {
+    const frenteDoComercio = lojas.x0
+    modelos.comercio(m, lojas.x0, lojas.x1, comercio.z0, comercio.z1)
     m.chao(asfalto, faixaLotes.x0, comercio.z0, frenteDoComercio, comercio.z1, 0.04)
     for (let z = comercio.z0 + 0.4; z <= comercio.z1; z += 3) {
       m.caixa(branco, 5, 0.02, 0.1, frenteDoComercio - 2.8, 0.055, z)
@@ -278,7 +276,7 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
     numero.rotation.x = -Math.PI / 2
     if (casa) {
       // on the roof while there is one, in the front garden once it comes off
-      numero.userData.chao = new THREE.Vector3(x0 + 2.4, 0.16, z1 - 2.2)
+      numero.userData.chao = new THREE.Vector3(x0 + 2.4, 0.16, z1 - 2.8)
       numero.userData.telhado = new THREE.Vector3(x0 + 5 + casa.fundo / 2, 4.4, meio)
       numero.position.copy(numero.userData.telhado)
     } else {
@@ -432,10 +430,13 @@ export function montarMaquete(dados: Loteamento, recursos: Recursos): Maquete {
     orientar: (camera) => {
       // the direction of view over the ground; the plan is mirrored across x
       camera.getWorldDirection(frente)
+      // looking straight down, what is up on the screen says which way is forward
+      if (Math.hypot(frente.x, frente.z) < 0.2) frente.setFromMatrixColumn(camera.matrixWorld, 1)
       const giro = Math.atan2(frente.x, -frente.z)
       // from far away they grow, never wider than the lot
       const distancia = camera.position.distanceTo(noMundo(planta, largura / 2, comprimento / 2))
-      const escala = Math.max(1, Math.min((dados.frente * 0.85) / 3.4, distancia / 190))
+      const deCima = (camera as THREE.OrthographicCamera).isOrthographicCamera
+      const escala = Math.max(1, Math.min((dados.frente * 0.85) / 3.4, deCima ? 1.4 : distancia / 190))
       for (const numero of numeros.children) {
         numero.rotation.z = giro
         numero.scale.setScalar(escala)
