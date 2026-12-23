@@ -11,6 +11,7 @@ import { lerLoteamento } from '@/lib/loteamento/linear'
 import { EditorLoteamento } from './EditorLoteamento'
 import { FOTOS, montarImagem, salvar, salvarPdf } from './imagem'
 import { Maquete, type MaqueteHandle } from './Maquete'
+import { comMarca } from './marca'
 import { PlantaTecnica } from './PlantaTecnica'
 import type { Estilo } from './cartaz'
 import { useFolhaEmLinhas, useFolhaHumanizada, type Folha } from './useCartazes'
@@ -32,13 +33,14 @@ const ligado = 'bg-primary text-primary-foreground'
 const desligado = 'text-muted-foreground hover:bg-accent'
 
 /** One sheet on screen, scrolled when it is taller than its place */
-function Folhinha({ folha, rotulo, testid }: { folha: Folha; rotulo: string; testid: string }) {
+function Folhinha({ folha, marca, rotulo, testid }: { folha: Folha; marca: string | null; rotulo: string; testid: string }) {
   const t = useTranslations('Loteamento')
   const lugar = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    lugar.current?.replaceChildren(...(folha.canvas ? [folha.canvas] : []))
-  }, [folha])
+    const { canvas } = folha
+    lugar.current?.replaceChildren(...(canvas ? [marca ? comMarca(canvas, marca) : canvas] : []))
+  }, [folha, marca])
 
   return (
     <div
@@ -85,6 +87,9 @@ export function LoteamentoView() {
   const [vista, setVista] = useState<Vista>('ambos')
   const [modo, setModo] = useState<Modo>('planta')
   const [editando, setEditando] = useState(false)
+  // the mark comes back on every reload and on every other project
+  const [semMarcaEm, setSemMarcaEm] = useState<string | null>(null)
+  const marca = semMarcaEm === endereco ? null : t('watermark')
   const maquete = useRef<MaqueteHandle>(null)
 
   // only the sheets on screen are drawn
@@ -103,20 +108,24 @@ export function LoteamentoView() {
 
   if (!dados) return <div className="fixed inset-0 bg-background" />
 
+  /** so a marked file is never taken for the final one */
+  const sufixo = marca ? '-previa' : ''
+
   /** A sheet as a file: a picture, or a PDF with all of it on one page */
   async function baixarFolha(folha: Folha, estilo: Estilo, nome: string, comoPdf: boolean) {
     const aviso = tracado === 'escala' ? toast.loading(t('makingPdf')) : undefined
     try {
       if (tracado === 'arte') {
         if (!folha.canvas) throw new Error('the drawing is not ready')
-        if (comoPdf) await salvarPdf(folha.canvas, `${nome}.pdf`)
-        else await salvar(folha.canvas, `${nome}.png`)
+        const tela = marca ? comMarca(folha.canvas, marca) : folha.canvas
+        if (comoPdf) await salvarPdf(tela, `${nome}${sufixo}.pdf`)
+        else await salvar(tela, `${nome}${sufixo}.png`)
       } else {
         const daFolha = estilo === 'linhas' ? textos.escalaLinhas : textos.escalaHumanizada
         if (!dados || !daFolha) throw new Error('the drawing is not ready')
         // drawn again for the file, sharper than on screen
-        if (comoPdf) await salvarPdfEmEscala(dados, daFolha, estilo, `${nome}-escala.pdf`)
-        else await salvarImagemEmEscala(dados, daFolha, estilo, `${nome}-escala.png`)
+        if (comoPdf) await salvarPdfEmEscala(dados, daFolha, estilo, `${nome}-escala${sufixo}.pdf`, marca)
+        else await salvarImagemEmEscala(dados, daFolha, estilo, `${nome}-escala${sufixo}.png`, marca)
       }
     } catch (erro) {
       console.error(erro)
@@ -139,7 +148,7 @@ export function LoteamentoView() {
         fotos,
         legendas: FOTOS.slice(1).map((foto) => (foto.porDentro ? t('inside') : t(`views.${foto.vista}`)))
       })
-      await salvar(imagem, 'loteamento-3d.png')
+      await salvar(marca ? comMarca(imagem, marca) : imagem, `loteamento-3d${sufixo}.png`)
     } catch {
       toast.error(t('downloadError'))
     }
@@ -210,6 +219,19 @@ export function LoteamentoView() {
             </button>
           ))}
         </div>
+        <div role="group" aria-label={t('watermarkGroup')} className="flex rounded-md border border-border p-0.5">
+          {([true, false] as const).map((comAMarca) => (
+            <button
+              key={String(comAMarca)}
+              type="button"
+              aria-pressed={(marca !== null) === comAMarca}
+              onClick={() => setSemMarcaEm(comAMarca ? null : endereco)}
+              className={cn(botao, (marca !== null) === comAMarca ? ligado : desligado)}
+            >
+              {t(comAMarca ? 'withWatermark' : 'withoutWatermark')}
+            </button>
+          ))}
+        </div>
         <Button size="sm" variant="outline" onClick={() => setEditando(true)}>
           <Pencil className="h-4 w-4" />
           {t('edit')}
@@ -228,7 +250,7 @@ export function LoteamentoView() {
             titulo={t('line')}
             acoes={botoesDaFolha(linhas, 'linhas', 'planta-2d', { imagem: t('downloadLine'), pdf: t('pdfLine') })}
           >
-            <Folhinha folha={linhas} rotulo={t('line')} testid="folha-linhas" />
+            <Folhinha folha={linhas} marca={marca} rotulo={t('line')} testid="folha-linhas" />
           </Quadro>
         )}
         {vista !== 'linhas' && (
@@ -264,7 +286,7 @@ export function LoteamentoView() {
             }
           >
             {modo === 'planta' ? (
-              <Folhinha folha={humanizada} rotulo={t('humanized')} testid="folha-humanizada" />
+              <Folhinha folha={humanizada} marca={marca} rotulo={t('humanized')} testid="folha-humanizada" />
             ) : (
               <Maquete ref={maquete} dados={dados} rotulo={t('model')} />
             )}

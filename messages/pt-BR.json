@@ -491,6 +491,10 @@
       "scale": "escala 1:{scale}",
       "scaledNote": "arte ilustrativa · escala 1:{scale}"
     },
+    "watermark": "PRÉVIA · PLANTA VIVA",
+    "watermarkGroup": "Marca d’água",
+    "withWatermark": "Com marca d’água",
+    "withoutWatermark": "Sem marca",
     "scaled": "Escala real",
     "likeArt": "Como na arte",
     "makingPdf": "Gerando o arquivo…"

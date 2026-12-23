@@ -7,6 +7,7 @@ import type { Estilo } from './cartaz'
 import { comporFolha, medidasDaFolha, type Fundo, type TextosEmEscala } from './folhaEmEscala'
 import { salvar } from './imagem'
 import { lapisDeCanvas, lapisDePdf } from './lapis'
+import { comMarca } from './marca'
 import type { Folha } from './useCartazes'
 
 /** Pixels per millimetre of the page: on screen, in the PNG and in the PDF */
@@ -99,29 +100,41 @@ async function desenharNoCanvas(
   return canvas
 }
 
-/** The sheet as a PNG file */
+/** The sheet as a PNG file, with the preview mark when one is given */
 export async function salvarImagemEmEscala(
   dados: Loteamento,
   textos: TextosEmEscala,
   estilo: Estilo,
-  nome: string
+  nome: string,
+  marca: string | null
 ): Promise<void> {
-  await salvar(await desenharNoCanvas(plantaEmEscala(dados), dados, textos, estilo, NA_IMAGEM), nome)
+  const folha = await desenharNoCanvas(plantaEmEscala(dados), dados, textos, estilo, NA_IMAGEM)
+  await salvar(marca ? comMarca(folha, marca) : folha, nome)
 }
 
-/** The sheet as one long, narrow PDF page, its letters and lines sharp at any zoom */
+/**
+ * The sheet as one long, narrow PDF page. Without the mark its letters and lines
+ * are drawn by the PDF itself and stay sharp at any zoom; with the mark the page
+ * is one picture, so the mark cannot be lifted off the drawing.
+ */
 export async function salvarPdfEmEscala(
   dados: Loteamento,
   textos: TextosEmEscala,
   estilo: Estilo,
-  nome: string
+  nome: string,
+  marca: string | null
 ): Promise<void> {
   const planta = plantaEmEscala(dados)
   const m = medidasDaFolha(planta)
-  const fundo = estilo === 'humanizada' ? await fotografarFundo(planta, NO_PDF) : undefined
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [m.largura, m.altura], compress: true })
-  comporFolha(lapisDePdf(doc), planta, dados, textos, estilo, fundo)
+  if (marca) {
+    const folha = comMarca(await desenharNoCanvas(planta, dados, textos, estilo, NO_PDF), marca)
+    doc.addImage(folha.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, m.largura, m.altura)
+  } else {
+    const fundo = estilo === 'humanizada' ? await fotografarFundo(planta, NO_PDF) : undefined
+    comporFolha(lapisDePdf(doc), planta, dados, textos, estilo, fundo)
+  }
   doc.save(nome)
 }
 

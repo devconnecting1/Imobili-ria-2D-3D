@@ -25,9 +25,13 @@ There are two ways to lay the sheets out:
   stretches made short so the whole land fits, and a note that it is not to scale.
 
 - "Download picture" saves the sheet as a PNG; "PDF" saves it as a single page
-  with the whole sheet on it (long and narrow to scale, where letters and lines
-  stay sharp at any zoom; A4 as in the art). In 3D, the download holds the
-  overview and four close-ups (1680 px).
+  with the whole sheet on it (long and narrow to scale; A4 as in the art). In
+  3D, the download holds the overview and four close-ups (1680 px).
+- Every picture and PDF carries the preview mark "PRÉVIA · PLANTA VIVA", on
+  screen too, and its file name ends in `-previa`. "No watermark" turns it off
+  once the client has paid; it is back after a reload and on another project.
+  With the mark, the PDF page is one picture, so the mark cannot be lifted off;
+  without it, the letters and lines of the page to scale stay sharp at any zoom.
 - In 3D: drag to turn, pinch or scroll to get closer. Five views: overview,
   entrance, leisure, lots and square. "See inside" takes the roofs off.
 
@@ -74,4 +78,4 @@ Another layout needs its own drawing next to this one.
 | `src/three/loteamento/escala.ts` | the humanized plan to scale, photographed in stretches |
 | `src/three/loteamento/cartaz.ts` | the humanized plan as in the art and its top view |
 | `src/three/loteamento/cena.ts` | the 3D scene to scale and its camera views |
-| `components/loteamento/` | the page, the line drawings, the title, names and measures, and the downloads |
+| `components/loteamento/` | the page, the line drawings, the title, names and measures, the preview mark and the downloads |

@@ -1,7 +1,8 @@
 // Uses the built site (`bun run build` first) to check /loteamento in a real
 // browser: the two sheets and the 3D come from the address, to scale and laid
-// out as in the client's art, the views and the roof switch work, and each sheet
-// downloads as a picture and as a one-page PDF.
+// out as in the client's art, the views and the roof switch work, each sheet
+// downloads as a picture and as a one-page PDF, and every download carries the
+// preview mark until it is switched off.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -62,13 +63,17 @@ try {
       return size.slice(0, 2)
     }
 
+    let marked = true
     const download = async (button) => {
       const [file] = await Promise.all([
         page.waitForEvent('download', { timeout: LONG }),
         page.getByRole('button', { name: button, exact: true }).click()
       ])
+      const name = file.suggestedFilename()
+      assert.equal(name.includes('-previa.'), marked, `${view}: ${name} ${marked ? 'is' : 'is not'} a marked preview`)
       return readFile(await file.path())
     }
+    const watermark = (name) => page.getByRole('button', { name, exact: true })
     const picture = async (button, width, minHeight) => {
       const png = await download(button)
       assert.equal(png.subarray(1, 4).toString(), 'PNG', `${view}: a PNG`)
@@ -89,14 +94,26 @@ try {
       assert.equal(width, 920, `${view}: the ${name} page to scale`)
       assert.ok(height > width * 5, `${view}: the ${name} page is long and narrow`)
     }
+    // the mark is on until the client pays
+    assert.equal(await watermark('Com marca d’água').getAttribute('aria-pressed'), 'true', `${view}: marked by default`)
     await picture('Baixar imagem da planta 2D', 1380, 7000)
-    // lines and letters drawn by the PDF itself: a small file with a whole page in it
-    await pdf('Baixar PDF da planta 2D', 20_000)
+    await pdf('Baixar PDF da planta 2D')
     // the humanized files are drawn again, sharper: one screen is enough for them
     if (viewport.width > 1000) {
       await picture('Baixar imagem da planta 2D humanizada', 1380, 7000)
       await pdf('Baixar PDF da planta 2D humanizada')
     }
+
+    // without the mark the lines and letters are drawn by the PDF itself: a small file
+    await watermark('Sem marca').click()
+    marked = false
+    await shown('linhas')
+    await pdf('Baixar PDF da planta 2D', 20_000)
+    // and the mark is back after a reload
+    await page.reload()
+    await page.getByRole('heading', { name: 'Projeto de Teste' }).waitFor()
+    assert.equal(await watermark('Com marca d’água').getAttribute('aria-pressed'), 'true', `${view}: marked again`)
+    marked = true
 
     // then as in the client's art, with the long stretches made short
     await page.getByRole('button', { name: 'Como na arte', exact: true }).click()

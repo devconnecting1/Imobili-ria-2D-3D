@@ -491,6 +491,10 @@
       "scale": "比例 1:{scale}",
       "scaledNote": "示意圖 · 比例 1:{scale}"
     },
+    "watermark": "預覽 · PLANTA VIVA",
+    "watermarkGroup": "浮水印",
+    "withWatermark": "含浮水印",
+    "withoutWatermark": "無浮水印",
     "scaled": "按實際比例",
     "likeArt": "按原圖樣式",
     "makingPdf": "正在產生檔案…"

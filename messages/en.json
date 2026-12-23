@@ -491,6 +491,10 @@
       "scale": "scale 1:{scale}",
       "scaledNote": "illustrative art · scale 1:{scale}"
     },
+    "watermark": "PREVIEW · PLANTA VIVA",
+    "watermarkGroup": "Watermark",
+    "withWatermark": "With watermark",
+    "withoutWatermark": "No watermark",
     "scaled": "To scale",
     "likeArt": "As in the art",
     "makingPdf": "Making the file…"
