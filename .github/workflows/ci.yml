@@ -65,6 +65,9 @@ jobs:
 
       - run: node scripts/offline-e2e.mjs
 
+      # the same build and browser: the land map page draws and downloads
+      - run: node scripts/loteamento-e2e.mjs
+
   # the one check to require on main: green only when everything above passed
   ci-ok:
     needs: [checks, offline]
