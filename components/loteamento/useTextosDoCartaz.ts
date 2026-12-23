@@ -2,7 +2,9 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
-import type { Loteamento } from '@/lib/loteamento/linear'
+import { formatar, type Loteamento } from '@/lib/loteamento/linear'
+import { escalaDaFolha, plantaEmEscala } from '@/lib/loteamento/escala'
+import type { TextosEmEscala } from './folhaEmEscala'
 import { areaDosLotes, areaEmTexto, type TextosDoCartaz } from './cartaz'
 
 const metros = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
@@ -11,7 +13,7 @@ const metros = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractio
 export function useTextosDoCartaz(dados: Loteamento | null) {
   const t = useTranslations('Loteamento.sheet')
   return useMemo(() => {
-    if (!dados) return { linhas: null, humanizada: null }
+    if (!dados) return { linhas: null, humanizada: null, escalaLinhas: null, escalaHumanizada: null }
     const { mil, valor } = areaEmTexto(dados.area)
     const comuns = {
       area: dados.area > 0 ? t(mil ? 'areaThousands' : 'area', { value: valor }) : '',
@@ -32,6 +34,35 @@ export function useTextosDoCartaz(dados: Loteamento | null) {
     }
     const linhas: TextosDoCartaz = { ...comuns, tipo: t('linePlan') }
     const humanizada: TextosDoCartaz = { ...comuns, tipo: t('humanizedPlan') }
-    return { linhas, humanizada }
+
+    // the measures to scale: those the project gives are plain, the estimated ones carry an asterisk
+    const planta = plantaEmEscala(dados)
+    const escala = formatar(escalaDaFolha(planta), 0)
+    const inteiro = (valor: number) => formatar(valor, 0)
+    const lado = { front: metros(dados.frente), depth: metros(dados.profundidade) }
+    const emEscala = {
+      ...comuns,
+      resumo: t('summary', { count: dados.lotes, ...lado, meters: metros(dados.ateGuarita) }),
+      terreno: t('land', {
+        length: inteiro(planta.comprimento),
+        width: metros(planta.largura),
+        front: metros(planta.frente)
+      }),
+      lotesEmLinha: t('lotsRun', {
+        count: dados.lotes,
+        front: metros(dados.frente),
+        total: metros(dados.lotes * dados.frente)
+      }),
+      guaritaCurta: t('meters', { meters: metros(dados.ateGuarita) }),
+      larguraTotal: t('estimate', { meters: metros(planta.largura) }),
+      larguraDaFrente: t('estimate', { meters: metros(planta.frente) }),
+      cadaLote: t('eachLot', { ...lado, area: areaDosLotes(dados) }),
+      estimado: t('estimated'),
+      escala: t('scale', { scale: escala }),
+      nota: t('scaledNote', { scale: escala })
+    }
+    const escalaLinhas: TextosEmEscala = { ...emEscala, tipo: t('linePlan') }
+    const escalaHumanizada: TextosEmEscala = { ...emEscala, tipo: t('humanizedPlan') }
+    return { linhas, humanizada, escalaLinhas, escalaHumanizada }
   }, [dados, t])
 }

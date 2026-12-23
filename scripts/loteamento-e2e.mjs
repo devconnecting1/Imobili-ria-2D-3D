@@ -1,6 +1,7 @@
 // Uses the built site (`bun run build` first) to check /loteamento in a real
-// browser: the two sheets and the 3D come from the address, the views and the
-// roof switch work, and each sheet downloads as a picture and as a one-page PDF.
+// browser: the two sheets and the 3D come from the address, to scale and laid
+// out as in the client's art, the views and the roof switch work, and each sheet
+// downloads as a picture and as a one-page PDF.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -52,13 +53,13 @@ try {
     assert.equal(await lots.filter({ hasText: /^41$/ }).count(), 0, `${view}: no lot 41`)
 
     const sheet = (name) => page.locator(`[data-testid="folha-${name}"][data-estado="pronta"]`)
-    for (const name of ['linhas', 'humanizada']) {
+    const shown = async (name) => {
       await sheet(name).waitFor()
       const size = await sheet(name)
         .locator('canvas')
         .evaluate((canvas) => [canvas.width, canvas.height, canvas.getBoundingClientRect().width])
-      assert.deepEqual(size.slice(0, 2), [2080, 3000], `${view}: the ${name} sheet`)
       assert.ok(size[2] > 200, `${view}: the ${name} sheet is shown`)
+      return size.slice(0, 2)
     }
 
     const download = async (button) => {
@@ -81,6 +82,25 @@ try {
       const pages = file.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []
       assert.equal(pages.length, 1, `${view}: the whole sheet on one page`)
       assert.ok(file.length > 100_000, `${view}: the PDF is not empty`)
+    }
+    // to scale first: a long, narrow page, 40 lots of 10 m one after the other
+    for (const name of ['linhas', 'humanizada']) {
+      const [width, height] = await shown(name)
+      assert.equal(width, 920, `${view}: the ${name} page to scale`)
+      assert.ok(height > width * 5, `${view}: the ${name} page is long and narrow`)
+    }
+    await picture('Baixar imagem da planta 2D', 1380, 7000)
+    await pdf('Baixar PDF da planta 2D')
+    // the humanized files are drawn again, sharper: one screen is enough for them
+    if (viewport.width > 1000) {
+      await picture('Baixar imagem da planta 2D humanizada', 1380, 7000)
+      await pdf('Baixar PDF da planta 2D humanizada')
+    }
+
+    // then as in the client's art, with the long stretches made short
+    await page.getByRole('button', { name: 'Como na arte', exact: true }).click()
+    for (const name of ['linhas', 'humanizada']) {
+      assert.deepEqual(await shown(name), [2080, 3000], `${view}: the ${name} sheet`)
     }
     await picture('Baixar imagem da planta 2D', 2080, 2999)
     await pdf('Baixar PDF da planta 2D')

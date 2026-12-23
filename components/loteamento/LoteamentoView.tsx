@@ -12,11 +12,15 @@ import { EditorLoteamento } from './EditorLoteamento'
 import { FOTOS, montarImagem, salvar, salvarPdf } from './imagem'
 import { Maquete, type MaqueteHandle } from './Maquete'
 import { PlantaTecnica } from './PlantaTecnica'
+import type { Estilo } from './cartaz'
 import { useFolhaEmLinhas, useFolhaHumanizada, type Folha } from './useCartazes'
+import { salvarImagemEmEscala, salvarPdfEmEscala, useFolhaEmEscala } from './useFolhaEmEscala'
 import { useTextosDoCartaz } from './useTextosDoCartaz'
 
 type Vista = 'ambos' | 'linhas' | 'humanizada'
 type Modo = 'planta' | '3d'
+/** to scale, or laid out like the client's picture, with the long stretches shortened */
+type Tracado = 'escala' | 'arte'
 
 function ouvirEndereco(avisar: () => void) {
   window.addEventListener('hashchange', avisar)
@@ -77,23 +81,48 @@ export function LoteamentoView() {
   const dados = useMemo(() => (endereco === null ? null : lerLoteamento(endereco)), [endereco])
   const textos = useTextosDoCartaz(dados)
   const desenhoEmLinhas = useRef<HTMLDivElement>(null)
-  const linhas = useFolhaEmLinhas(dados, textos.linhas, desenhoEmLinhas)
-  const humanizada = useFolhaHumanizada(dados, textos.humanizada)
+  const [tracado, setTracado] = useState<Tracado>('escala')
   const [vista, setVista] = useState<Vista>('ambos')
   const [modo, setModo] = useState<Modo>('planta')
   const [editando, setEditando] = useState(false)
   const maquete = useRef<MaqueteHandle>(null)
 
+  // only the sheets on screen are drawn
+  const naArte = tracado === 'arte' ? dados : null
+  const emEscala = tracado === 'escala' ? dados : null
+  const linhasNaArte = useFolhaEmLinhas(naArte, textos.linhas, desenhoEmLinhas)
+  const humanizadaNaArte = useFolhaHumanizada(naArte, textos.humanizada)
+  const linhasEmEscala = useFolhaEmEscala(vista === 'humanizada' ? null : emEscala, textos.escalaLinhas, 'linhas')
+  const humanizadaEmEscala = useFolhaEmEscala(
+    vista === 'linhas' || modo === '3d' ? null : emEscala,
+    textos.escalaHumanizada,
+    'humanizada'
+  )
+  const linhas = tracado === 'escala' ? linhasEmEscala : linhasNaArte
+  const humanizada = tracado === 'escala' ? humanizadaEmEscala : humanizadaNaArte
+
   if (!dados) return <div className="fixed inset-0 bg-background" />
 
-  /** A sheet as it is on screen: a picture, or a PDF with all of it on one page */
-  async function baixarFolha(folha: Folha, nome: string, comoPdf: boolean) {
+  /** A sheet as a file: a picture, or a PDF with all of it on one page */
+  async function baixarFolha(folha: Folha, estilo: Estilo, nome: string, comoPdf: boolean) {
+    const aviso = tracado === 'escala' ? toast.loading(t('makingPdf')) : undefined
     try {
-      if (!folha.canvas) throw new Error('the drawing is not ready')
-      if (comoPdf) await salvarPdf(folha.canvas, `${nome}.pdf`)
-      else await salvar(folha.canvas, `${nome}.png`)
-    } catch {
+      if (tracado === 'arte') {
+        if (!folha.canvas) throw new Error('the drawing is not ready')
+        if (comoPdf) await salvarPdf(folha.canvas, `${nome}.pdf`)
+        else await salvar(folha.canvas, `${nome}.png`)
+      } else {
+        const daFolha = estilo === 'linhas' ? textos.escalaLinhas : textos.escalaHumanizada
+        if (!dados || !daFolha) throw new Error('the drawing is not ready')
+        // drawn again for the file, sharper than on screen
+        if (comoPdf) await salvarPdfEmEscala(dados, daFolha, estilo, `${nome}-escala.pdf`)
+        else await salvarImagemEmEscala(dados, daFolha, estilo, `${nome}-escala.png`)
+      }
+    } catch (erro) {
+      console.error(erro)
       toast.error(t('downloadError'))
+    } finally {
+      if (aviso !== undefined) toast.dismiss(aviso)
     }
   }
 
@@ -116,11 +145,11 @@ export function LoteamentoView() {
     }
   }
 
-  const botoesDaFolha = (folha: Folha, nome: string, rotulos: { imagem: string; pdf: string }) => (
+  const botoesDaFolha = (folha: Folha, estilo: Estilo, nome: string, rotulos: { imagem: string; pdf: string }) => (
     <>
       <Button
         size="sm"
-        onClick={() => baixarFolha(folha, nome, false)}
+        onClick={() => baixarFolha(folha, estilo, nome, false)}
         disabled={folha.estado !== 'pronta'}
         aria-label={rotulos.imagem}
       >
@@ -130,7 +159,7 @@ export function LoteamentoView() {
       <Button
         size="sm"
         variant="outline"
-        onClick={() => baixarFolha(folha, nome, true)}
+        onClick={() => baixarFolha(folha, estilo, nome, true)}
         disabled={folha.estado !== 'pronta'}
         aria-label={rotulos.pdf}
       >
@@ -168,6 +197,19 @@ export function LoteamentoView() {
             </button>
           ))}
         </div>
+        <div role="group" className="flex rounded-md border border-border p-0.5">
+          {(['escala', 'arte'] as const).map((opcao) => (
+            <button
+              key={opcao}
+              type="button"
+              aria-pressed={tracado === opcao}
+              onClick={() => setTracado(opcao)}
+              className={cn(botao, tracado === opcao ? ligado : desligado)}
+            >
+              {t(opcao === 'escala' ? 'scaled' : 'likeArt')}
+            </button>
+          ))}
+        </div>
         <Button size="sm" variant="outline" onClick={() => setEditando(true)}>
           <Pencil className="h-4 w-4" />
           {t('edit')}
@@ -184,7 +226,7 @@ export function LoteamentoView() {
         {vista !== 'humanizada' && (
           <Quadro
             titulo={t('line')}
-            acoes={botoesDaFolha(linhas, 'planta-2d', { imagem: t('downloadLine'), pdf: t('pdfLine') })}
+            acoes={botoesDaFolha(linhas, 'linhas', 'planta-2d', { imagem: t('downloadLine'), pdf: t('pdfLine') })}
           >
             <Folhinha folha={linhas} rotulo={t('line')} testid="folha-linhas" />
           </Quadro>
@@ -208,7 +250,7 @@ export function LoteamentoView() {
                   ))}
                 </span>
                 {modo === 'planta' ? (
-                  botoesDaFolha(humanizada, 'planta-2d-humanizada', {
+                  botoesDaFolha(humanizada, 'humanizada', 'planta-2d-humanizada', {
                     imagem: t('downloadHumanized'),
                     pdf: t('pdfHumanized')
                   })

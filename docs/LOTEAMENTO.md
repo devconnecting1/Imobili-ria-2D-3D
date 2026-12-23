@@ -3,26 +3,37 @@
 A page that shows one development as two sheets, laid out alike: a 2D line
 drawing and a humanized 2D plan, seen straight from above. Both stand upright,
 with the public road at the bottom and the square at the top, the way sellers
-pass these around, with a title, names in boxes around the land and a note that
-it is not to scale. The app draws both itself: the line drawing as SVG, the
-humanized plan from its own 3D models (cars, shop fronts and furniture, gatehouse,
-courts, deck, playground, trees and palms). "3D" next to the humanized plan shows
-the development to scale, with houses on some lots.
+pass these around, with a title and names in boxes around the land. The app
+draws both itself: the line drawing with its own pen, the humanized plan from
+its own 3D models (cars, shop fronts and furniture, gatehouse, courts, deck,
+playground, trees and palms). "3D" next to the humanized plan shows the
+development in perspective, with houses on some lots.
 
-- "Download picture" saves the sheet as a PNG (2080 x 3000); "PDF" saves it as
-  a single A4 page with the whole sheet on it. In 3D, the download holds the
+There are two ways to lay the sheets out:
+
+- "To scale" (the default): one metre is one metre everywhere, on one long,
+  narrow page (1:500, smaller for very long lands), with the measures written
+  beside what they measure and a scale bar. The number of lots, their size, the
+  distance to the gatehouse and the total area come from the project; the length
+  of the land follows from the area. Everything else takes a usual size (street
+  6 m with 1 m sidewalks, shops 6 x 12 m, parking 2.5 x 5 m, courts 8 x 16 m on
+  12 x 20 m of sand) and is marked with an asterisk, to be confirmed.
+- "As in the art": a sheet like the one the client drew, with the long
+  stretches made short so the whole land fits, and a note that it is not to scale.
+
+- "Download picture" saves the sheet as a PNG; "PDF" saves it as a single page
+  with the whole sheet on it (long and narrow to scale, where letters and lines
+  stay sharp at any zoom; A4 as in the art). In 3D, the download holds the
   overview and four close-ups (1680 px).
 - In 3D: drag to turn, pinch or scroll to get closer. Five views: overview,
   entrance, leisure, lots and square. "See inside" takes the roofs off.
 
 The layout is for a long, narrow development: the public road at one end, one
-access street along the left, a narrower front with six parking spaces and a
-single row of shops under a curved roof, a lawn and the gatehouse with its
-barrier, then a deck with barbecue, two sand courts, one row of numbered lots and
-a square with a playground at the far end. On the sheets the long stretches are
-made short, so lots are thin strips; in 3D they keep their real width and depth,
-and houses stand on a few of them when the lot is at least 10 m wide and 18 m
-deep.
+access street along the left, a narrower front with parking and a single row of
+shops under a curved roof, a lawn and the gatehouse with its barrier, then a deck
+with barbecue, two sand courts, one row of numbered lots and a square with a
+playground at the far end. In 3D houses stand on a few lots when the lot is at
+least 10 m wide and 18 m deep.
 
 ## Someone's own project
 
@@ -54,8 +65,10 @@ Another layout needs its own drawing next to this one.
 | File | What |
 | --- | --- |
 | `lib/loteamento/linear.ts` | the data and how it is kept in the link |
-| `lib/loteamento/cartaz.ts` | where each thing goes on the sheets |
-| `lib/loteamento/metros.ts` | the same development to scale, for the 3D |
-| `src/three/loteamento/cartaz.ts` | the humanized plan's scene and its top view |
+| `lib/loteamento/escala.ts` | where each thing goes to scale, and the usual sizes |
+| `lib/loteamento/cartaz.ts` | where each thing goes on the sheets as in the art |
+| `lib/loteamento/metros.ts` | the same development measured, for the 3D |
+| `src/three/loteamento/escala.ts` | the humanized plan to scale, photographed in stretches |
+| `src/three/loteamento/cartaz.ts` | the humanized plan as in the art and its top view |
 | `src/three/loteamento/cena.ts` | the 3D scene to scale and its camera views |
-| `components/loteamento/` | the page, the line drawing, the title and names, and the downloads |
+| `components/loteamento/` | the page, the line drawings, the title, names and measures, and the downloads |

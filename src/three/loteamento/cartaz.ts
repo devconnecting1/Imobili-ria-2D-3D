@@ -15,7 +15,7 @@ export interface Cartaz {
 }
 
 /** A soft round light on the ground, as a lit lamp looks from above */
-function clarao(recursos: Recursos): THREE.MeshBasicMaterial {
+export function clarao(recursos: Recursos): THREE.MeshBasicMaterial {
   const canvas = recursos.criarCanvas(128, 128)
   const ctx = canvas.getContext('2d')!
   const degrade = ctx.createRadialGradient(64, 64, 2, 64, 64, 62)

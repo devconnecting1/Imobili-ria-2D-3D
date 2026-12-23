@@ -480,7 +480,19 @@
       "gate": "警衛室",
       "gateControl": "門禁管制",
       "shops": "右側單排商業區",
-      "note": "示意圖，未按比例"
-    }
+      "note": "示意圖，未按比例",
+      "summary": "{count} 塊地，每塊 {front} × {depth} 公尺 · 距警衛室 {meters} 公尺",
+      "land": "土地長 {length} 公尺*，寬 {width} 公尺*（前段 {front} 公尺*）",
+      "lotsRun": "{count} 塊 × {front} 公尺 = {total} 公尺",
+      "meters": "{meters} 公尺",
+      "estimate": "{meters} 公尺*",
+      "eachLot": "{front} × {depth} 公尺 · {area} 平方公尺",
+      "estimated": "* 為估計尺寸，待確認。道路、車位、商鋪、球場、警衛室和廣場採用常見尺寸。",
+      "scale": "比例 1:{scale}",
+      "scaledNote": "示意圖 · 比例 1:{scale}"
+    },
+    "scaled": "按實際比例",
+    "likeArt": "按原圖樣式",
+    "makingPdf": "正在產生檔案…"
   }
 }

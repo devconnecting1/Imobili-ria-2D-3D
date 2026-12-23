@@ -480,7 +480,19 @@
       "gate": "Gatehouse",
       "gateControl": "Access control",
       "shops": "Shops in a single row on the right",
-      "note": "illustration, not to scale"
-    }
+      "note": "illustration, not to scale",
+      "summary": "{count} lots of {front} × {depth} m · {meters} m to the gatehouse",
+      "land": "Land {length} m* long and {width} m* wide ({front} m* at the front)",
+      "lotsRun": "{count} lots × {front} m = {total} m",
+      "meters": "{meters} m",
+      "estimate": "{meters} m*",
+      "eachLot": "{front} × {depth} m · {area} m²",
+      "estimated": "* estimated measure, to be confirmed. Street, parking, shops, courts, gatehouse and square use usual sizes.",
+      "scale": "scale 1:{scale}",
+      "scaledNote": "illustrative art · scale 1:{scale}"
+    },
+    "scaled": "To scale",
+    "likeArt": "As in the art",
+    "makingPdf": "Making the file…"
   }
 }

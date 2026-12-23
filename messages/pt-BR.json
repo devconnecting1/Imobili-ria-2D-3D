@@ -480,7 +480,19 @@
       "gate": "Guarita",
       "gateControl": "Controle de acesso",
       "shops": "Área comercial em fileira única à direita",
-      "note": "arte ilustrativa, sem escala"
-    }
+      "note": "arte ilustrativa, sem escala",
+      "summary": "{count} lotes de {front} × {depth} m · {meters} m até a guarita",
+      "land": "Terreno com {length} m* de comprimento e {width} m* de largura ({front} m* na frente)",
+      "lotsRun": "{count} lotes × {front} m = {total} m",
+      "meters": "{meters} m",
+      "estimate": "{meters} m*",
+      "eachLot": "{front} × {depth} m · {area} m²",
+      "estimated": "* medida estimada, a confirmar. Rua, vagas, salas, quadras, guarita e praça estão no tamanho usual.",
+      "scale": "escala 1:{scale}",
+      "scaledNote": "arte ilustrativa · escala 1:{scale}"
+    },
+    "scaled": "Escala real",
+    "likeArt": "Como na arte",
+    "makingPdf": "Gerando o arquivo…"
   }
 }

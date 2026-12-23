@@ -480,7 +480,19 @@
       "gate": "门卫室",
       "gateControl": "出入管理",
       "shops": "右侧单排商业区",
-      "note": "示意图，未按比例"
-    }
+      "note": "示意图，未按比例",
+      "summary": "{count} 块地，每块 {front} × {depth} 米 · 距门卫室 {meters} 米",
+      "land": "土地长 {length} 米*，宽 {width} 米*（前部 {front} 米*）",
+      "lotsRun": "{count} 块 × {front} 米 = {total} 米",
+      "meters": "{meters} 米",
+      "estimate": "{meters} 米*",
+      "eachLot": "{front} × {depth} 米 · {area} 平方米",
+      "estimated": "* 为估计尺寸，待确认。道路、车位、商铺、球场、门卫室和广场采用常见尺寸。",
+      "scale": "比例 1:{scale}",
+      "scaledNote": "示意图 · 比例 1:{scale}"
+    },
+    "scaled": "按实际比例",
+    "likeArt": "按原图样式",
+    "makingPdf": "正在生成文件…"
   }
 }
