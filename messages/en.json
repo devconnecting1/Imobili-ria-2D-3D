@@ -37,6 +37,21 @@
       "humanizedDisable": "Disable humanized 2D floorplan",
       "humanizedEnabledToast": "Humanized 2D floorplan enabled"
     },
+    "video": {
+      "record": "Record video",
+      "recording": "Recording video… {percent}%",
+      "cancel": "Cancel",
+      "download": "Download video",
+      "share": "Share",
+      "close": "Close",
+      "marked": "With the Planta Viva mark",
+      "unmarked": "Without the mark",
+      "recordUnmarked": "Record without the mark",
+      "recordMarked": "Record with the mark",
+      "webm": "This browser can only record WebM, which WhatsApp may not open as a video.",
+      "error": "This device could not record the video.",
+      "watermark": "PREVIEW · PLANTA VIVA"
+    },
     "viewToggle": {
       "3d": "3D",
       "2d": "2D",

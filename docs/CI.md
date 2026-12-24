@@ -2,7 +2,7 @@
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `ci.yml` | pull requests, `main` | lint, type check, tests, production build, offline use in a browser; `ci-ok` sums them up |
+| `ci.yml` | pull requests, `main` | lint, type check, tests, production build, offline use and video recording in a browser; `ci-ok` sums them up |
 | `actionlint.yml` | workflow changes | lints the workflows |
 
 Require only `ci-ok` on `main` (repository Settings → Branches), so adding or

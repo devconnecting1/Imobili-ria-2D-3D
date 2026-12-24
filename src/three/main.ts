@@ -58,6 +58,8 @@ export class Main {
   private hud!: HUD
   private viewMode: '2d' | '3d' = '3d'
   private hasSized = false
+  /** set while a recording has the canvas: the view draws nothing of its own */
+  private capturing = false
   private saved3DPosition: THREE.Vector3 | null = null
   // @ts-ignore - saved3DRotation is declared but not used, keeping for future use
   private saved3DRotation: { theta: number; phi: number } | null = null
@@ -333,6 +335,10 @@ export class Main {
   }
 
   private render(): void {
+    if (this.capturing) {
+      this.lastRender = Date.now()
+      return
+    }
     this.spin()
     if (this.elementWidth > 0 && this.elementHeight > 0 && this.shouldRender()) {
       this.renderer.clear()
@@ -352,7 +358,43 @@ export class Main {
     this.domElement.style.cursor = cursorStyle
   }
 
+  /**
+   * Hands the canvas and the camera to a recording, at the size of the video.
+   * `reach` is how far from the middle of the world the camera will go.
+   */
+  public startCapture(width: number, height: number, reach: number): void {
+    this.capturing = true
+    this.controller.setSelectedObject(null)
+    this.model.scene.getItems().forEach((item) => item.mouseOff())
+    this.controller.enabled = false
+    this.controls.enabled = false
+    // the sky and the far plane must still hold the camera when a large plan pushes it away
+    const sky = Math.max(1, (reach * 1.1) / 4000)
+    this.skybox.mesh.scale.setScalar(sky)
+    this.camera.far = Math.max(9000, reach + 4000 * sky + 1000)
+    this.renderer.setSize(width, height, false)
+    this.camera.aspect = width / height
+    this.camera.updateProjectionMatrix()
+  }
+
+  /** Draws the scene as the camera sees it now, without the editing handles */
+  public drawCapture(): void {
+    this.renderer.clear()
+    this.renderer.render(this.scene.getScene(), this.camera)
+  }
+
+  public endCapture(): void {
+    this.capturing = false
+    this.controller.enabled = true
+    this.controls.enabled = true
+    this.skybox.mesh.scale.setScalar(1)
+    this.camera.far = 9000
+    this.updateWindowSize()
+    this.needsUpdate()
+  }
+
   public updateWindowSize(): void {
+    if (this.capturing) return
     const rect = this.element.getBoundingClientRect()
     this.heightMargin = rect.top
     this.widthMargin = rect.left

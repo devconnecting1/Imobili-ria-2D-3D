@@ -65,6 +65,9 @@ jobs:
 
       - run: node scripts/offline-e2e.mjs
 
+      # films the 3D in the runner's Google Chrome and checks the downloaded file
+      - run: node scripts/video-e2e.mjs
+
   # the one check to require on main: green only when everything above passed
   ci-ok:
     needs: [checks, offline]

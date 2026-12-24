@@ -13,6 +13,7 @@ import { ContextMenu } from './ContextMenu'
 import { BedSizeInput } from './BedSizeInput'
 import { FloorplannerControls } from './FloorplannerControls'
 import { HumanizedPanel } from './HumanizedPanel'
+import { VideoExport } from './video/VideoExport'
 import { TextureSelector } from './TextureSelector'
 import { SaveFloorplanDialog } from './SaveFloorplanDialog'
 import { TemplatesDialog } from './TemplatesDialog'
@@ -22,7 +23,7 @@ import { AppFooter } from './AppFooter'
 import { ControlsHelp } from './ControlsHelp'
 import DefaultFloorplan from '@blueprint3d/templates/default.json'
 import { blueprintStorage } from '@/services/storage'
-import type { ApartmentTemplate } from '@/lib/apartment-templates'
+import { APARTMENT_TEMPLATES, type ApartmentTemplate } from '@/lib/apartment-templates'
 
 import { Blueprint3d } from '@blueprint3d/blueprint3d'
 import {
@@ -110,6 +111,7 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
   const [templatesOpen, setTemplatesOpen] = useState(false)
   const [startSheetOpen, setStartSheetOpen] = useState(false)
   const [activeTemplate, setActiveTemplate] = useState<ApartmentTemplate | null>(null)
+  const [linkedTemplate, setLinkedTemplate] = useState<ApartmentTemplate | null>(null)
   const [humanizedOptions, setHumanizedOptions] = useState<HumanizedRenderOptions>({
     ...DEFAULT_HUMANIZED_OPTIONS
   })
@@ -241,6 +243,14 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
 
     // Load floorplan from IndexedDB or use default
     const loadInitialFloorplan = async () => {
+      // a link can open a ready-made plan straight in 3D: ?modelo=<id>
+      const linked = APARTMENT_TEMPLATES.find(
+        (template) => template.id === new URLSearchParams(window.location.search).get('modelo')
+      )
+      if (linked) {
+        setLinkedTemplate(linked)
+        return
+      }
       try {
         const { blueprintTemplateDB } = await import('@blueprint3d/indexdb/blueprint-template')
         const savedTemplate = await blueprintTemplateDB.getTemplate()
@@ -569,6 +579,15 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
     [viewMode, onViewModeChange]
   )
 
+  const openedLinkRef = useRef(false)
+  useEffect(() => {
+    if (!linkedTemplate || openedLinkRef.current) return
+    openedLinkRef.current = true
+    handleTemplateSelect(linkedTemplate, true)
+  }, [linkedTemplate, handleTemplateSelect])
+
+  const getThree = useCallback(() => blueprint3dRef.current?.three ?? null, [])
+
   const handleStartBlank2D = useCallback(() => {
     setStartSheetOpen(false)
     if (typeof window !== 'undefined') {
@@ -890,6 +909,15 @@ export function Blueprint3DAppBase({ config = {} }: Blueprint3DAppBaseProps) {
               </>
             )}
           </div>
+
+          {/* Video of the 3D model */}
+          {viewMode === '3d' && activeTab === 'edit' && !selectedItem && !textureType && !isFullscreen && (
+            <VideoExport
+              three={getThree}
+              planName={currentBlueprint?.name || activeTemplate?.title}
+              disabled={itemsLoading > 0}
+            />
+          )}
 
           {/* Context Menu */}
           {selectedItem && !textureType && !isFullscreen && (
