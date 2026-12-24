@@ -1,6 +1,8 @@
-// Records the 3D video on the built site (`bun run build` first), with a phone
-// and a desktop window, and checks the file that is downloaded. Google Chrome is
-// used because it encodes H.264, as the browsers people have do.
+// Records the 3D video on the built site (`bun run build` first), in a phone
+// window, and checks the file that is downloaded. Google Chrome is used because
+// it encodes H.264, as the browsers people have do. One window only: without a
+// graphics card each recording takes minutes, and the video has the same size in
+// any window.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
@@ -109,7 +111,6 @@ const browser = await chromium.launch({
 })
 try {
   await visit(browser, 'phone', { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } })
-  await visit(browser, 'desktop', { viewport: { width: 1366, height: 768 } })
 } finally {
   await browser.close()
   process.kill(-server.pid)

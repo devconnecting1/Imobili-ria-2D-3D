@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test'
+import test from 'node:test'
+import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { clampPolar, frameOrbit, orbitPosition, recorderType, videoFileName, type Point } from './orbit'
 
@@ -37,43 +38,43 @@ function drawn(points: Point[], polar: number) {
   return reach
 }
 
-describe('the turn around the plan', () => {
-  test.each([
+test('the turn keeps the whole plan in the picture, as large as it fits', () => {
+  for (const [width, depth] of [
     [1000, 990],
     [420, 800],
     [2400, 600]
-  ])('keeps a %i by %i cm plan whole and large', (width, depth) => {
-    for (const polar of [30, 45, 55].map((value) => (value * Math.PI) / 180)) {
-      const reach = drawn(box(width, depth), polar)
+  ]) {
+    for (const degrees of [30, 45, 55]) {
+      const reach = drawn(box(width, depth), (degrees * Math.PI) / 180)
       const sides = Math.max(-reach.left, reach.right)
       const upright = Math.max(-reach.bottom, reach.top)
-      expect(sides).toBeLessThanOrEqual(0.935)
-      expect(upright).toBeLessThanOrEqual(0.935)
-      expect(Math.max(sides, upright)).toBeGreaterThan(0.9)
+      const plan = `${width} by ${depth} cm at ${degrees} degrees`
+      assert.ok(sides <= 0.935 && upright <= 0.935, `${plan} is cut: ${sides}, ${upright}`)
+      assert.ok(Math.max(sides, upright) > 0.9, `${plan} is small: ${sides}, ${upright}`)
       // the same room above and below
-      expect(Math.abs(reach.top + reach.bottom)).toBeLessThan(0.01)
+      assert.ok(Math.abs(reach.top + reach.bottom) < 0.01, `${plan} is off centre`)
     }
-  })
-
-  test('keeps the tilt of the screen within what still shows the rooms', () => {
-    expect(clampPolar(0)).toBeCloseTo(Math.PI / 6)
-    expect(clampPolar(Math.PI / 4)).toBeCloseTo(Math.PI / 4)
-    expect(clampPolar(Math.PI / 2)).toBeCloseTo((55 * Math.PI) / 180)
-  })
+  }
 })
 
-describe('the file', () => {
-  test('is named after the plan and says when it carries the mark', () => {
-    expect(videoFileName('Apartamento 3 Quartos com Suíte', true, 'mp4')).toBe(
-      'apartamento-3-quartos-com-suite-video-3d-previa.mp4'
-    )
-    expect(videoFileName(null, false, 'webm')).toBe('planta-video-3d.webm')
-  })
+test('the tilt of the screen is kept within what still shows the rooms', () => {
+  const degrees = (polar: number) => Math.round((clampPolar(polar) * 180) / Math.PI)
+  assert.equal(degrees(0), 30)
+  assert.equal(degrees(Math.PI / 4), 45)
+  assert.equal(degrees(Math.PI / 2), 55)
+})
 
-  test('is MP4 where the browser can record it, WebM only when it cannot', () => {
-    expect(recorderType(() => true)).toStartWith('video/mp4;codecs=avc1')
-    expect(recorderType((type) => type.startsWith('video/webm') || type === 'video/mp4')).toStartWith('video/webm')
-    expect(recorderType((type) => type === 'video/mp4')).toBe('video/mp4')
-    expect(recorderType(() => false)).toBeNull()
-  })
+test('the file is named after the plan and says when it carries the mark', () => {
+  assert.equal(
+    videoFileName('Apartamento 3 Quartos com Suíte', true, 'mp4'),
+    'apartamento-3-quartos-com-suite-video-3d-previa.mp4'
+  )
+  assert.equal(videoFileName(null, false, 'webm'), 'planta-video-3d.webm')
+})
+
+test('recording is MP4 where the browser can, WebM only when it cannot', () => {
+  assert.equal(recorderType(() => true), 'video/mp4;codecs=avc1.42E01E')
+  assert.equal(recorderType((type) => type.startsWith('video/webm') || type === 'video/mp4'), 'video/webm;codecs=vp9')
+  assert.equal(recorderType((type) => type === 'video/mp4'), 'video/mp4')
+  assert.equal(recorderType(() => false), null)
 })
