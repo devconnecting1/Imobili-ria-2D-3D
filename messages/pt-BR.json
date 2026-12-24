@@ -37,6 +37,21 @@
       "humanizedDisable": "Desativar planta baixa humanizada 2D",
       "humanizedEnabledToast": "Planta baixa humanizada 2D ativada"
     },
+    "video": {
+      "record": "Gravar vídeo",
+      "recording": "Gravando vídeo… {percent}%",
+      "cancel": "Cancelar",
+      "download": "Baixar vídeo",
+      "share": "Compartilhar",
+      "close": "Fechar",
+      "marked": "Com a marca Planta Viva",
+      "unmarked": "Sem marca",
+      "recordUnmarked": "Gravar sem marca",
+      "recordMarked": "Gravar com marca",
+      "webm": "Este navegador só grava em WebM, e o WhatsApp pode não abrir como vídeo.",
+      "error": "Não deu para gravar o vídeo neste aparelho.",
+      "watermark": "PRÉVIA · PLANTA VIVA"
+    },
     "viewToggle": {
       "3d": "3D",
       "2d": "2D",

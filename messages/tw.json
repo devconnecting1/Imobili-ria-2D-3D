@@ -37,6 +37,21 @@
       "humanizedDisable": "關閉2D彩平效果圖",
       "humanizedEnabledToast": "已啟用2D彩平效果圖"
     },
+    "video": {
+      "record": "錄製影片",
+      "recording": "正在錄製影片… {percent}%",
+      "cancel": "取消",
+      "download": "下載影片",
+      "share": "分享",
+      "close": "關閉",
+      "marked": "含 Planta Viva 浮水印",
+      "unmarked": "無浮水印",
+      "recordUnmarked": "錄製無浮水印版",
+      "recordMarked": "錄製含浮水印版",
+      "webm": "此瀏覽器只能錄製 WebM，WhatsApp 可能無法將其作為影片開啟。",
+      "error": "此裝置無法錄製影片。",
+      "watermark": "預覽 · PLANTA VIVA"
+    },
     "viewToggle": {
       "3d": "3D",
       "2d": "2D",
